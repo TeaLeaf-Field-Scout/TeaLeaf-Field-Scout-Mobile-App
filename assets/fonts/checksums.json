@@ -1,0 +1,98 @@
+{
+    "algorithm":  "SHA-256",
+    "note":  "Canonical font and licence files. Android copies live flat in android/app/src/main/assets/fonts and must be byte-identical (enforced by __tests__/fonts.test.ts).",
+    "fonts":  [
+                  {
+                      "file":  "Inter_18pt-Medium.ttf",
+                      "path":  "Inter/Inter_18pt-Medium.ttf",
+                      "sha256":  "7c7206c451a89a8fa8f38f3c217f67e60b830db9e21645e36155cc62cd1f9903",
+                      "bytes":  343200
+                  },
+                  {
+                      "file":  "Inter_18pt-Regular.ttf",
+                      "path":  "Inter/Inter_18pt-Regular.ttf",
+                      "sha256":  "3e5f90a0138b38de4cf4d779ad78391974ea1df776b9164842bdcbb60ce383c5",
+                      "bytes":  342680
+                  },
+                  {
+                      "file":  "Inter_18pt-SemiBold.ttf",
+                      "path":  "Inter/Inter_18pt-SemiBold.ttf",
+                      "sha256":  "a8b276e25bb13dfa39cface35cc92aff9a7d5f1b96143f0df8c66351ccfed2a4",
+                      "bytes":  343828
+                  },
+                  {
+                      "file":  "NotoSansSinhala-Medium.ttf",
+                      "path":  "NotoSansSinhala/NotoSansSinhala-Medium.ttf",
+                      "sha256":  "71d3de7740bcf27d62ea0da2f11c15b439c517640aec5a5998311cab2f9a7942",
+                      "bytes":  243548
+                  },
+                  {
+                      "file":  "NotoSansSinhala-Regular.ttf",
+                      "path":  "NotoSansSinhala/NotoSansSinhala-Regular.ttf",
+                      "sha256":  "33a77b6965e5245f1bab858ead09e4789aaa8daa918f9e26e924b016a3e1d7bd",
+                      "bytes":  243496
+                  },
+                  {
+                      "file":  "NotoSansSinhala-SemiBold.ttf",
+                      "path":  "NotoSansSinhala/NotoSansSinhala-SemiBold.ttf",
+                      "sha256":  "5bfebf96d89ad431c6d35abf006fe06dcead1994598b3e16c343968b0fd2e4da",
+                      "bytes":  243476
+                  },
+                  {
+                      "file":  "NotoSansTamil-Medium.ttf",
+                      "path":  "NotoSansTamil/NotoSansTamil-Medium.ttf",
+                      "sha256":  "f487adb6475e71720fc18bdc55b293941ac249bc8849cb4e01dd995955d46149",
+                      "bytes":  79112
+                  },
+                  {
+                      "file":  "NotoSansTamil-Regular.ttf",
+                      "path":  "NotoSansTamil/NotoSansTamil-Regular.ttf",
+                      "sha256":  "f26d8b66bf6f38dd9af6326a52188fa1a8a0b9b2905c4bd7e07c865f65a85d79",
+                      "bytes":  78988
+                  },
+                  {
+                      "file":  "NotoSansTamil-SemiBold.ttf",
+                      "path":  "NotoSansTamil/NotoSansTamil-SemiBold.ttf",
+                      "sha256":  "4b9fe16bb719d439d9c6935e6e1ffe502ad5c3d58363f113f73dd5f3e7e1f6ab",
+                      "bytes":  79096
+                  },
+                  {
+                      "file":  "Poppins-Medium.ttf",
+                      "path":  "Poppins/Poppins-Medium.ttf",
+                      "sha256":  "8d909883de81344e0fbcfef30e931872e92d9aeecdf85b6dcf6e0b28c078e98e",
+                      "bytes":  156520
+                  },
+                  {
+                      "file":  "Poppins-SemiBold.ttf",
+                      "path":  "Poppins/Poppins-SemiBold.ttf",
+                      "sha256":  "248c0244b350ec68880996aa6be6d7796274b49992d5fcbbefe251906aa4ea36",
+                      "bytes":  155232
+                  }
+              ],
+    "licences":  [
+                     {
+                         "file":  "Inter-OFL.txt",
+                         "path":  "licenses/Inter-OFL.txt",
+                         "sha256":  "3c8d13d97ea5eb62868833a377034c6be6a9833e768d32abec2a767a8101e4bc",
+                         "bytes":  4470
+                     },
+                     {
+                         "file":  "NotoSansSinhala-OFL.txt",
+                         "path":  "licenses/NotoSansSinhala-OFL.txt",
+                         "sha256":  "7fffc3459591e935bbd5be55fdd6ba17e39bef280cb35d91fa2d8d3801d8571c",
+                         "bytes":  4476
+                     },
+                     {
+                         "file":  "NotoSansTamil-OFL.txt",
+                         "path":  "licenses/NotoSansTamil-OFL.txt",
+                         "sha256":  "0fb5d2d4d283def1c850769db4173e873d3bce7e99e2b6a6d3497668daf0da8e",
+                         "bytes":  4474
+                     },
+                     {
+                         "file":  "Poppins-OFL.txt",
+                         "path":  "licenses/Poppins-OFL.txt",
+                         "sha256":  "118f07a2105ffe3d198879b716d6f91107415231777e2b35a6cca5ad1d4b22ca",
+                         "bytes":  4479
+                     }
+                 ]
+}
