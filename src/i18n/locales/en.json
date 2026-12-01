@@ -1,0 +1,1089 @@
+{
+  "meta": {
+    "reviewStatus": "Source language"
+  },
+  "tabs": {
+    "home": "Home",
+    "capture": "Capture",
+    "tasks": "My Tasks",
+    "map": "Map",
+    "more": "More"
+  },
+  "placeholder": {
+    "notice": "Placeholder screen: this feature is not implemented yet.",
+    "currentLanguage": "Current language"
+  },
+  "languages": {
+    "en": "English",
+    "si": "Sinhala",
+    "ta": "Tamil"
+  },
+  "nav": {
+    "back": "Back"
+  },
+  "switch": {
+    "on": "On",
+    "off": "Off"
+  },
+  "routes": {
+    "scopeSelect": "My Division",
+    "captureLocation": "Location",
+    "capturePhotos": "Photos",
+    "captureDetails": "Details",
+    "captureReview": "Review Observation",
+    "drafts": "Drafts",
+    "draftDetails": "Draft",
+    "syncCenter": "Sync Center",
+    "history": "History",
+    "observationDetails": "Observation",
+    "taskDetails": "Task",
+    "profile": "Profile",
+    "settings": "Settings",
+    "security": "Security",
+    "helpAbout": "Help & about",
+    "changePassword": "Change password",
+    "storageNetworkHelp": "Storage & network help",
+    "completeTask": "Complete task"
+  },
+  "home": {
+    "newObservation": "New observation",
+    "languageLabel": "Language",
+    "profileLabel": "Profile",
+    "logoutLabel": "Log out",
+    "sampleTitle": "Sample data",
+    "sampleBody": "Everything on this screen is made-up sample data. These are not real records, and they are not from this device or a server.",
+    "scopeSummary": "Estate {{estate}} · Division {{division}}",
+    "scopeLastVerified": "Scope last verified {{time}}",
+    "drafts": "Drafts",
+    "pendingSync": "Pending sync",
+    "failed": "Failed",
+    "myTasksSubtitle": "Assigned by your supervisor",
+    "recentTitle": "Recent on this device",
+    "statusLabel": "Status",
+    "disclaimer": "Counts and statuses come from records on this device. Review outcomes are shown per record, separately.",
+    "unavailableTitle": "Home isn’t available yet",
+    "unavailableBody": "This build has no Home data source yet.",
+    "loading": "Loading your dashboard…",
+    "emptyTitle": "No observations yet",
+    "emptyBody": "Observations are listed here.",
+    "errorTitle": "Couldn’t load your dashboard",
+    "errorBody": "Check your connection and try again. Your drafts and observations on this device are not affected.",
+    "retry": "Try again",
+    "offlineTitle": "You’re offline",
+    "offlineBody": "Nothing can be uploaded until the server can be reached. This version does not save observations or drafts to this phone yet.",
+    "cachedTitle": "Showing saved data",
+    "cachedBody": "Scope and tasks were last refreshed {{when}}. New assignments may not appear until you’re online.",
+    "myTasksSavedSubtitle": "Saved tasks · last refreshed {{when}}",
+    "scopeLastVerifiedOffline": "Scope last verified {{time}} (offline — not rechecked)",
+    "languageSheetTitle": "Choose app language",
+    "languageCloseSheet": "Close language list",
+    "languageSheetNote": "Some translations are provisional and may be refined.",
+    "sampleInfo": "About the sample data",
+    "infoClose": "Close",
+    "scopeInfo": "About your division",
+    "countsInfo": "About these counts"
+  },
+  "capture": {
+    "start": "Start observation",
+    "introTitle": "New observation",
+    "purpose": "Record a suspected tea-leaf disease observation.",
+    "purposeDetail": "This is an independent disease observation. It opens Specialized Tea Leaf Capture, so you don’t choose a capture mode, and it isn’t linked to a task.",
+    "whatYoullDo": "What you’ll do",
+    "steps": {
+      "start": "Start",
+      "location": "Location",
+      "photos": "Photos",
+      "details": "Disease & Symptoms",
+      "validation": "Validation",
+      "review": "Review & Submit"
+    },
+    "stepHints": {
+      "start": "Start an independent disease observation",
+      "location": "Location evidence for the observation",
+      "photos": "Photos of the affected leaf",
+      "details": "Suspected disease and symptoms",
+      "validation": "Check for missing fields and possible duplicates",
+      "review": "Review your observation"
+    },
+    "progress": "Step {{current}} of {{total}} · {{name}}",
+    "notSavedTitle": "Not saved",
+    "notSavedBody": "This observation exists only while the app is open. It is not saved or submitted, and closing the app discards it. Photos can be captured during this observation. Saving and submitting are not available yet.",
+    "continue": "Continue observation",
+    "discard": "Discard observation",
+    "discardDialog": {
+      "title": "Discard this observation?",
+      "body": "The observation, its photos and everything you entered will be removed from this device. This can’t be undone.",
+      "confirm": "Discard observation",
+      "keep": "Keep observation"
+    },
+    "next": "Next",
+    "goToCapture": "Go to Capture",
+    "noSessionTitle": "No observation in progress",
+    "noSessionBody": "Start a new observation from the Capture tab.",
+    "capability": {
+      "location": "Location",
+      "camera": "Camera",
+      "requestingTitle": "Checking {{name}}…",
+      "unavailableTitle": "{{name}} isn’t available yet",
+      "unavailableBody": "This version of the app can’t use {{name}} yet. Nothing is recorded.",
+      "deniedTitle": "{{name}} access was refused",
+      "deniedBody": "Allow access in your phone’s settings to continue.",
+      "deviceTitle": "{{name}} can’t be used right now",
+      "deviceBody": "Your phone can’t provide {{name}} at the moment. Check the phone and try again.",
+      "failedTitle": "{{name}} didn’t work",
+      "failedBody": "Something went wrong. Nothing was recorded."
+    },
+    "photosEmptyTitle": "No photos yet",
+    "photosEmptyBody": "Photos you add will appear here.",
+    "takePhoto": "Take a photo",
+    "takeAnotherPhoto": "Take another photo",
+    "takePhotoHint": "Opens the camera to photograph the affected leaf.",
+    "reviewPhotos": "Review photos",
+    "reviewPhotosHint": "Shows the photos of this observation",
+    "detailsUnavailableTitle": "Disease and symptoms aren’t available yet",
+    "detailsUnavailableBody": "Choosing a suspected disease, symptoms and severity isn’t available in this version.",
+    "reviewTitle": "Nothing to review yet",
+    "reviewBody": "Draft saving and submitting aren’t available in this version. This observation is not saved and has not been submitted.",
+    "validationUnavailableTitle": "Validation isn’t available yet",
+    "validationUnavailableBody": "Checking for missing fields and possible duplicates isn’t available in this version. Nothing has been checked, so this observation is not marked as valid or complete.",
+    "location": {
+      "explanation": "Location shows where this observation was made. You can use your phone’s location when it is available.",
+      "emptyTitle": "No location recorded yet",
+      "emptyBody": "This observation doesn’t have a location yet.",
+      "evidenceTitle": "Location evidence",
+      "action": "Update my location",
+      "actionBusy": "Getting location…",
+      "earlierKept": "Your earlier recorded location is still kept.",
+      "rows": {
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "accuracy": "Accuracy",
+        "obtainedAt": "Captured at",
+        "deviceFixTime": "Device fix time",
+        "source": "Provenance"
+      },
+      "accuracyValue": "{{meters}} m",
+      "source": {
+        "device": "Device GPS",
+        "manual": "Manual Selection"
+      },
+      "attempt": {
+        "notInitialized": {
+          "title": "Location hasn’t been requested",
+          "body": "Choose “Update my location” to try to record where you are."
+        },
+        "requesting": {
+          "title": "Getting your location…",
+          "body": "Please wait. This can take a moment."
+        },
+        "located": {
+          "title": "Location recorded",
+          "body": "Your location was recorded for this observation. It is not saved or submitted yet."
+        },
+        "lowAccuracy": {
+          "title": "Location accuracy is low",
+          "body": "Your phone found a position with low accuracy. It is not recorded unless you choose to use it."
+        },
+        "unavailable": {
+          "title": "Location isn’t available yet",
+          "body": "This version of the app can’t get your location yet, so this attempt didn’t record a location."
+        },
+        "permissionDenied": {
+          "title": "Location permission is needed",
+          "body": "The app doesn’t have permission to use your location, so this attempt didn’t record a location."
+        },
+        "gpsDisabled": {
+          "title": "Location services are off",
+          "body": "Location services are switched off on your phone, so this attempt didn’t record a location."
+        },
+        "noFix": {
+          "title": "No location found",
+          "body": "Your phone couldn’t work out a position, so this attempt didn’t record a location. Try again."
+        },
+        "deviceUnavailable": {
+          "title": "Location can’t be used right now",
+          "body": "Your phone can’t provide a location at the moment, so this attempt didn’t record a location. Try again."
+        },
+        "failed": {
+          "title": "Location didn’t work",
+          "body": "Something went wrong, so this attempt didn’t record a location. Try again."
+        },
+        "permissionBlocked": {
+          "title": "Location permission is blocked",
+          "body": "Location permission was refused and the phone won’t ask again. It can only be changed in the phone’s settings, so this attempt didn’t record a location."
+        },
+        "timeout": {
+          "title": "Location took too long",
+          "body": "No position arrived in time, so this attempt didn’t record a location. Try again."
+        }
+      },
+      "place": {
+        "title": "Nearby place",
+        "explanation": "Approximate nearby place based on your current location reading. This is not a verified address.",
+        "loading": "Finding the nearest place…",
+        "noNearby": "No known village or town is close to this location. Your location reading is not affected.",
+        "unavailable": "The nearby place name couldn’t be found. Your location reading is not affected.",
+        "noNativeName": "No {{language}} name is available for this place.",
+        "latinNameLabel": "Name in Latin letters",
+        "attribution": "Place data: GeoNames (geonames.org, CC BY 4.0), adapted for offline use, and Wikidata (CC0)."
+      },
+      "map": {
+        "title": "Location preview",
+        "loading": "Loading map…",
+        "offline": "The map can’t load without an internet connection. Your recorded location and place name are not affected.",
+        "failedTitle": "Map couldn’t be loaded",
+        "failedBody": "The map service isn’t available right now. Your recorded location and place name are not affected.",
+        "retry": "Try again",
+        "noLocation": "Record a location to see it on the map.",
+        "invalidLocation": "This location can’t be shown on the map.",
+        "markerCaption": "The marker shows the recorded location ({{source}}).",
+        "attribution": "Map: {{credits}}",
+        "attributionLinkHint": "Opens in your browser",
+        "mapLabel": "Map showing the recorded location",
+        "slowTitle": "The map is slow to load",
+        "slowBody": "The map may not be available without an internet connection. Your recorded location and place name are not affected.",
+        "privacy": "This map loads tiles from {{provider}}, a third party, and its content-delivery network ({{cdn}}). They can see your phone’s IP address and the area you are viewing. Your name, Worker ID and photos are not sent, and neither are your GPS coordinates.",
+        "privacyLink": "Map privacy",
+        "privacyClose": "Close",
+        "nearbyRoad": "Nearby road (from map)",
+        "disabled": "Map preview is not available yet.",
+        "info": "About this map"
+      },
+      "candidate": {
+        "unknownTitle": "Location accuracy is not available",
+        "unknownBody": "Your phone did not say how accurate this position is. It is not recorded unless you choose to use it.",
+        "cardTitle": "Location found, not recorded yet",
+        "accuracyUnavailable": "Not available",
+        "notReplaced": "This new location has not replaced your recorded location.",
+        "useAnyway": "Use this location anyway",
+        "useAnywayHint": "Records this location even though its accuracy is low or not known.",
+        "retry": "Retry GPS"
+      },
+      "accuracyNotice": {
+        "fairTitle": "Accuracy is moderate",
+        "fairBody": "This location may be off by some metres. You can retry GPS for a better one.",
+        "lowTitle": "This location has low accuracy",
+        "lowBody": "You chose to use a location with low accuracy. You can retry GPS for a better one.",
+        "unknownTitle": "Accuracy was not reported",
+        "unknownBody": "Your phone did not say how accurate this location is. You can retry GPS for a better one."
+      },
+      "approximateGuidance": {
+        "title": "Only approximate location is allowed",
+        "body": "Your phone shares only an approximate location with this app, so recorded locations may be less accurate. Allowing precise location for this app in your phone’s settings may help. You can keep using approximate location.",
+        "dismiss": "Got it"
+      },
+      "details": "Details",
+      "placeInfo": "About the nearby place",
+      "pin": {
+        "offer": "GPS did not give a location. For this inspection you can place a pin on the map.",
+        "place": "Place pin on map",
+        "move": "Move the pin",
+        "title": "Place the pin",
+        "instructions": "Zoom in, then tap the map where you are.",
+        "mapLabel": "Map for placing the pin",
+        "placed": "Pin placed. Tap again to move it.",
+        "notPlaced": "No pin placed yet.",
+        "unavailable": "The pin needs the map, and the map needs an internet connection.",
+        "use": "Use this pin",
+        "cancel": "Cancel"
+      }
+    },
+    "notSavedShort": "Not saved yet",
+    "notSavedInfo": "About saving",
+    "infoClose": "Close",
+    "howItWorks": "How an observation works",
+    "purposeInfo": "About independent observations",
+    "photoCounter": "{{count}} of {{min}} photos",
+    "photoCounterMet": "{{count}} photos (maximum {{max}})",
+    "photosMax": "Maximum of {{max}} photos reached. Remove one to add another.",
+    "photosMissing_one": "Photos: add {{count}} more. At least {{min}} are needed.",
+    "photosMissing_other": "Photos: add {{count}} more. At least {{min}} are needed.",
+    "reviewShort": "Review only: not saved or submitted",
+    "summaryIssue": "Issue: {{value}}",
+    "summarySeverity": "Severity: {{value}}",
+    "allEntries": "All entries"
+  },
+  "tasks": {
+    "notConnected": "Assigned tasks will appear here when the Tasks service is connected.",
+    "sampleData": "Sample data — Not from the Tasks service",
+    "loading": "Loading tasks…",
+    "emptyTitle": "No assigned tasks",
+    "emptyBody": "No tasks are assigned to you right now. New assignments appear here when you are online.",
+    "offlineTitle": "You’re offline",
+    "offlineBody": "New tasks may not appear until you are back online.",
+    "unavailableTitle": "No tasks available yet",
+    "unavailableBody": "Your assigned tasks will appear here when the Tasks service is connected.",
+    "errorTitle": "Tasks could not be loaded",
+    "errorBody": "Something went wrong. Please try again.",
+    "retry": "Try again",
+    "cachedTitle": "Showing saved tasks",
+    "cachedBody": "Last refreshed {{when}}. New assignments may not appear until you are online.",
+    "statusNotAvailable": "Status not available yet",
+    "assignmentLabel": "Assignment",
+    "yourAssignmentNote": "Only your own assignment is shown here.",
+    "due": "Due {{date}}",
+    "dueNotProvided": "Due date not provided",
+    "fieldTaskType": "Type",
+    "fieldDivision": "Division",
+    "fieldDueDate": "Due date",
+    "fieldPriority": "Priority",
+    "fieldInstructions": "Instructions",
+    "fieldStatus": "Status",
+    "instructionsNotProvided": "Instructions not provided",
+    "notFoundTitle": "This task is not available",
+    "notFoundBody": "It is not assigned to you, or it no longer exists.",
+    "openTask": "Open task {{title}}",
+    "fieldCategory": "Category",
+    "overdue": "Overdue",
+    "submitTitle": "What you need to submit",
+    "start": "Start",
+    "continue": "Continue",
+    "blockedTitle": "Another assignment is in progress",
+    "blockedBody": "Finish “{{title}}” before you start this one.",
+    "captureBusyTitle": "An observation is already in progress",
+    "captureBusyBody": "Finish or discard it on the Capture tab before you start this inspection.",
+    "infoLabel": "About this assignment",
+    "infoClose": "Close",
+    "summary": {
+      "inspection": "Location, suspected disease, symptoms, severity and {{min}} to {{max}} photos",
+      "inputs": "{{required}} required / {{optional}} optional inputs",
+      "noInputs": "no inputs",
+      "photosRequired_one": "{{count}}+ photo required",
+      "photosRequired_other": "{{count}}+ photos required",
+      "photosRequiredPlain": "photos required",
+      "photosOptional": "photos optional",
+      "photosNone": "no photos needed",
+      "photosOther": "photos: {{mode}}",
+      "notesRequired": "completion notes required",
+      "notesOptional": "completion notes optional",
+      "notesNone": "no completion notes needed",
+      "notesOther": "completion notes: {{mode}}",
+      "notProvided": "Requirements not provided"
+    },
+    "complete": {
+      "title": "The completion form isn’t available yet",
+      "body": "You can see what to submit. Entering answers, photos and notes is not available in this version. Nothing is saved or submitted.",
+      "lostTitle": "Kept only while the app is open",
+      "lostBody": "Nothing is sent yet. If you close the app or sign out, what you enter here and anything waiting to be sent is deleted.",
+      "locationTitle": "Location: Division",
+      "locationNote": "A task records no GPS position.",
+      "optional": "Optional",
+      "inputError": "Enter a value.",
+      "photosTitle": "Photos",
+      "photosRequired": "{{done}} of {{min}} required photos",
+      "photosOptional_one": "{{count}} photo (optional)",
+      "photosOptional_other": "{{count}} photos (optional)",
+      "photosMissing_one": "Add {{count}} more photo.",
+      "photosMissing_other": "Add {{count}} more photos.",
+      "photoLabel": "Photo {{number}}",
+      "takePhoto": "Take a photo",
+      "retake": "Retake",
+      "remove": "Remove",
+      "removeBody": "It will be removed from this task only. Your other photos are not affected.",
+      "notes": "Completion notes",
+      "notesError": "Enter completion notes.",
+      "fixTitle": "Some required items are missing",
+      "finish": "Finish task",
+      "finishHint": "Keeps it on this phone to be sent later. Nothing is sent yet.",
+      "queuedTitle": "Waiting on this phone",
+      "queuedBody": "This task has not been sent. It is kept only while the app is open; closing the app or signing out deletes it.",
+      "toList": "Back to My Tasks",
+      "notOpen": "This assignment is not open, so nothing can be entered.",
+      "blockedTitle": "This task can’t be finished here",
+      "blockedRequirements": "The requirements were not provided.",
+      "blockedDivision": "The Division was not provided.",
+      "blockedPhotos": "This app doesn’t know the photo requirement “{{mode}}”.",
+      "blockedNotes": "This app doesn’t know the notes requirement “{{mode}}”.",
+      "discard": "Discard entries",
+      "discardTitle": "Discard what you entered?",
+      "discardBody": "Your answers, photos and notes for this task are deleted, and the task is released.",
+      "discardConfirm": "Discard",
+      "discardKeep": "Keep entries"
+    }
+  },
+  "map": {
+    "readyTitle": "See where you are",
+    "readyBody": "Choose “Show my location” to see your position on the map. The map loads when a location is shown. Nothing is recorded.",
+    "unavailableTitle": "Map unavailable",
+    "unavailableBody": "The map provider has not been approved yet. GPS and task locations will be shown here later.",
+    "locate": "Show my location",
+    "locating": "Getting location…",
+    "locateAgain": "Update my location",
+    "yourLocation": "Your location",
+    "provenance": "Provenance",
+    "accuracyValue": "± {{meters}} m — as reported by the device",
+    "recenter": "Centre the map on my location",
+    "summary": "± {{meters}} m · {{source}}",
+    "summaryUnknown": "Accuracy not reported · {{source}}",
+    "expand": "Show location details",
+    "collapse": "Hide location details",
+    "follow": "Follow my location",
+    "followHint": "Updates your position while this tab is open. Nothing is saved or sent.",
+    "refreshFailedTitle": "Couldn’t update your location",
+    "refreshFailedBody": "Your last position is still shown.",
+    "openSettings": "Open settings",
+    "noAccuracyTitle": "Accuracy not reported",
+    "noAccuracyBody": "Your phone did not say how accurate this position is, so no accuracy circle is drawn.",
+    "accuracyCircleNote": "The circle shows the accuracy reported by your phone. Your real position can be anywhere inside it, or beyond.",
+    "lowAccuracyTitle": "Location accuracy is low",
+    "lowAccuracyBody": "Your phone reported a position with low accuracy. The circle shows how far off it could be; your real position may be anywhere inside it or beyond. It is shown here only and is not recorded.",
+    "creditShort": "© OpenStreetMap",
+    "creditInfoLabel": "Map credits and privacy",
+    "creditInfoTitle": "Map credits",
+    "creditInfoClose": "Close",
+    "creditInfoOpened": "Map credits opened",
+    "creditInfoClosed": "Map credits closed",
+    "creditSentence": "This map shows your current position. Nothing is recorded.",
+    "accuracyLabel": "Accuracy",
+    "accuracyWords": {
+      "excellent": "Excellent",
+      "good": "Good",
+      "fair": "Fair",
+      "poor": "Poor",
+      "veryPoor": "Very poor",
+      "unknown": "Not reported"
+    },
+    "expandedAnnouncement": "Location details shown",
+    "collapsedAnnouncement": "Location details hidden",
+    "loadingHint": "The first load can take up to 20 seconds.",
+    "tab": {
+      "markerCaption": "The marker shows your current position ({{source}}). Nothing is recorded.",
+      "mapLabel": "Map showing your current position",
+      "offline": "The map can’t load without an internet connection. Your position is not affected.",
+      "offlineTitle": "Map needs an internet connection",
+      "slowTitle": "Map is taking longer than usual",
+      "failedBody": "The map service isn’t available right now. Your position is not affected.",
+      "slowBody": "The map may not be available without an internet connection. Your position is not affected.",
+      "invalidLocation": "This position can’t be shown on the map."
+    },
+    "problem": {
+      "permission": { "title": "Location permission is needed", "body": "The app doesn’t have permission to use your location. You can allow it in your phone’s settings." },
+      "gpsOff": { "title": "Location services are off", "body": "Location services are switched off on your phone. Switch them on and try again." },
+      "noFix": { "title": "No location found", "body": "Your phone couldn’t get a position right now. Try again, ideally outdoors." },
+      "unavailable": { "title": "Location isn’t available yet", "body": "This version of the app can’t get your location yet." }
+    }
+  },
+  "more": {
+    "language": "Language"
+  },
+  "auth": {
+    "common": {
+      "required": "required",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
+    },
+    "brand": {
+      "tagline": "HEALTHY TEA · SUSTAINABLE ESTATES"
+    },
+    "splash": {
+      "welcome": "Welcome!",
+      "message": "Let’s keep our tea estates healthy together.",
+      "loading": "Loading…",
+      "errorTitle": "Couldn’t start the app",
+      "errorBody": "Something went wrong while starting. Try again.",
+      "retry": "Try again"
+    },
+    "connection": {
+      "online": "Online",
+      "offline": "Offline",
+      "onlineA11y": "You are online",
+      "offlineA11y": "You are offline"
+    },
+    "language": {
+      "selector": "Language",
+      "sheetTitle": "Choose app language",
+      "closeSheet": "Close language list",
+      "sheetNote": "Some translations are provisional and may be refined."
+    },
+    "login": {
+      "eyebrow": "Estate Intelligence Platform",
+      "headline": "Tea Estate Health Monitoring",
+      "subtitle": "From field observations to expert decisions for healthier and more productive tea estates.",
+      "cardTitle": "Welcome Back",
+      "cardSubtitle": "Log in to continue to TeaLeaf Field Scout",
+      "featureObservations": "Field Observations",
+      "featureDecisions": "Expert Decisions",
+      "featureEstates": "Healthier Tea Estates",
+      "workerId": "Worker ID",
+      "workerIdPlaceholder": "Enter your Worker ID",
+      "password": "Password",
+      "rememberMe": "Remember Worker ID",
+      "forgotPassword": "Forgot password?",
+      "signIn": "Log In",
+      "signingIn": "Logging in…",
+      "unlockOffline": "Log In",
+      "unlocking": "Logging in…",
+      "backToOnline": "Back to online login",
+      "workerIdRequired": "Enter your Worker ID.",
+      "passwordRequired": "Enter your password.",
+      "failedTitle": "Sign-in failed",
+      "failedBody": "The Worker ID or password is incorrect, or this account can’t sign in on this device.",
+      "unavailable": "Sign-in isn’t available in this build yet.",
+      "offlineTitle": "You’re offline",
+      "offlineBody": "Offline unlock isn’t available in this version, so signing in needs a connection. Password reset also needs a connection.",
+      "estateDivision": "Estate {{estate}} · Division {{division}}",
+      "lastSync": "Last sync {{time}}"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "intro": "If your Worker ID is eligible, a code is sent to your registered email.",
+      "sendingIntro": "Sending the request. The same message appears whether or not the Worker ID is recognised.",
+      "send": "Send verification code",
+      "sending": "Sending…",
+      "backToSignIn": "Back to sign in",
+      "offlineTitle": "Password recovery needs a connection",
+      "offlineBody": "Reconnect to request a code. Recovery isn’t available in offline sign-in.",
+      "readOnly": "read only"
+    },
+    "verify": {
+      "title": "Verify your email",
+      "intro": "If this Worker ID is eligible, a verification code was sent to the registered email address. Enter it below.",
+      "code": "Verification code",
+      "codePlaceholder": "Enter code",
+      "verify": "Verify code",
+      "resend": "Resend code",
+      "tryAgain": "Try again",
+      "codeRequired": "Enter the verification code.",
+      "notAcceptedTitle": "That code didn’t work",
+      "notAcceptedBody": "The code may be incorrect or expired. Check it and try again, or request a new code.",
+      "notAcceptedField": "Code not accepted",
+      "pausedTitle": "Too many attempts",
+      "pausedBody": "Verification is paused. Try again later.",
+      "pausedField": "Verification paused",
+      "waitTitle": "Please wait before requesting another code",
+      "waitBody": "A new code can be requested after a short wait.",
+      "unavailableTitle": "Couldn’t reach the service",
+      "unavailableBody": "Check your connection and try again. Nothing you typed was lost.",
+      "demoNotice": "Demonstration only. No email was sent and no code is checked."
+    },
+    "newPassword": {
+      "title": "Set new password",
+      "newPassword": "New password",
+      "confirm": "Confirm new password",
+      "mismatch": "Passwords don’t match.",
+      "reset": "Reset password",
+      "requirementsTitle": "Password Requirements",
+      "rules": {
+        "minLength": "At least 12 characters",
+        "uppercase": "At least one uppercase letter (A–Z)",
+        "lowercase": "At least one lowercase letter (a–z)",
+        "digit": "At least one number (0–9)",
+        "special": "At least one special character"
+      },
+      "progress": "{{met}} of {{total}} requirements met",
+      "allMet": "All requirements met",
+      "met": "met",
+      "unmet": "not met"
+    },
+    "success": {
+      "title": "Password reset",
+      "bannerTitle": "Password reset confirmed",
+      "bannerBody": "You can now sign in with your new password.",
+      "demoNotice": "Demonstration only. No password was changed."
+    }
+  },
+  "profile": {
+    "bannerBody": "To change your account details, contact an Administrator. Only information this app actually has is shown; the approved list of profile fields is pending.",
+    "accountTitle": "Account",
+    "signedInAs": "Signed in as",
+    "role": "Role",
+    "scope": "Scope",
+    "deviceTitle": "This device",
+    "session": "Session",
+    "sessionActive": "Active on this device",
+    "offlineUnlock": "Offline unlock",
+    "unsent": "Unsent records",
+    "unsentValue": "{{count}}",
+    "unsentValueSample": "{{count}} (sample data, not real records)",
+    "unsentValueCached": "{{count}} (saved data, may be outdated; last refreshed {{when}})",
+    "notAvailable": "Not available",
+    "loading": "Loading your details…",
+    "helpTitle": "Storage & network help",
+    "helpSubtitle": "How local data and connectivity work",
+    "signOut": "Sign out",
+    "tokensNote": "Access tokens and encryption keys are not shown in this view.",
+    "logoutTitle": "Sign out?",
+    "logoutBody": "You will need to sign in again to continue.",
+    "logoutUnsent": "Unsent records: {{count}}.",
+    "logoutUnsentSample": "Unsent records: {{count}} (sample data, not real records).",
+    "logoutUnsentCached": "Unsent records: {{count}} (saved data, may be outdated; last refreshed {{when}}).",
+    "logoutStay": "Stay signed in",
+    "logoutFailed": "Couldn’t sign out. You are still signed in. Please try again.",
+    "logoutActiveTitle": "Observation in progress",
+    "logoutActiveBody": "You have an observation in progress. It has not been saved as a draft, so if you sign out it may be permanently lost.",
+    "logoutContinue": "Continue Observation",
+    "logoutDiscard": "Discard Observation & Sign Out",
+    "logoutDiscardTitle": "Discard and sign out?",
+    "logoutDiscardBody": "The observation in progress and its photos will be permanently discarded. This cannot be undone.",
+    "logoutDiscardConfirm": "Yes, discard and sign out",
+    "workerUnavailable": "Not available. Your Worker ID is only shown here if you chose “Remember me” when signing in.",
+    "workerIdEntered": "Worker ID you entered (not verified)",
+    "readOnlyShort": "Read-only. To change these details, contact an Administrator.",
+    "deviceDetails": "Device and storage",
+    "logoutUnsentWorkTitle": "Unsent work on this phone",
+    "logoutUnsentWorkBody": "Task entries and work waiting to be sent are kept only while you are signed in and the app is open. Signing out deletes them.",
+    "logoutUnsentWorkDiscard": "Discard and sign out",
+    "logoutUnsentWorkConfirmTitle": "Discard unsent work and sign out?"
+  },
+  "observationHistory": {
+    "title": "Observation History",
+    "loading": "Loading your observation history…",
+    "emptyTitle": "No observations yet",
+    "emptyBody": "Observations are listed here.",
+    "errorTitle": "Couldn’t load your observation history",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "unavailableTitle": "Observation history isn’t available yet",
+    "unavailableBody": "This build can’t load observation history. That does not mean you have no observations.",
+    "cachedTitle": "Showing saved data",
+    "cachedBody": "History was last refreshed {{when}}. New observations may not appear until you’re online.",
+    "uploadLabel": "Upload",
+    "reviewLabel": "Review"
+  },
+  "changePassword": {
+    "rowTitle": "Change password",
+    "rowSubtitle": "Update your sign-in password",
+    "currentPassword": "Current password",
+    "update": "Update password",
+    "done": "Done",
+    "unavailableTitle": "Password updating isn’t available yet",
+    "unavailableBody": "Password updating is not available until the authentication service is connected.",
+    "rejectedTitle": "Current password not accepted",
+    "rejectedBody": "Check your current password and try again.",
+    "rejectedField": "Not accepted.",
+    "successTitle": "Password updated",
+    "successBody": "Your password has been updated."
+  },
+  "storageHelp": {
+    "aTitle": "Where is my work stored?",
+    "aBody": "This version of the app does not save observations, drafts or photos yet. Only your sign-in state is kept, and only while the app is open: closing the app clears it. Your language choice is kept on this phone.",
+    "bTitle": "What does “offline” mean?",
+    "bBody": "Offline means the app could not reach the server. A Wi-Fi or mobile signal icon alone doesn’t mean uploads will succeed. This version has no real connection check yet, so it cannot tell you whether you are online, and capturing observations offline is not available yet.",
+    "cTitle": "Why is a record waiting to upload?",
+    "cBody": "Uploading and syncing are not built yet, so no record is being uploaded, retried or synced in the background. The Sync Center is not available yet.",
+    "dTitle": "Who can I ask for help?",
+    "dBody": "Contact your estate administrator. This app does not have a built-in support contact yet.",
+    "eTitle": "Low storage",
+    "eBody": "Free up space on your phone by removing files and apps you no longer need, using the phone’s own storage settings. The app does not delete your files or clear its own data for you."
+  },
+  "photoPreview": {
+    "title": "Captured photos ({{count}})",
+    "mode": "Mode: Specialized Capture",
+    "pager": "Photo {{current}} of {{total}}",
+    "previous": "Previous photo",
+    "next": "Next photo",
+    "previousHint": "Shows the previous photo",
+    "nextHint": "Shows the next photo",
+    "tile": "Photo {{current}} of {{total}}",
+    "tileHint": "Shows this photo in the large preview",
+    "imageLabel": "Photo {{current}} of {{total}}",
+    "fullscreen": "View full screen",
+    "fullscreenHint": "Opens the selected photo so you can inspect it",
+    "fullscreenClose": "Close full screen",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Fit to screen",
+    "retake": "Retake",
+    "retakeHint": "Replaces only the selected photo with a new one",
+    "remove": "Remove",
+    "removeHint": "Removes only the selected photo after you confirm",
+    "addMore": "Add more photos",
+    "addMoreHint": "Opens the camera to take more photos. Your photos are kept",
+    "note": "Photos shown belong to this observation only. Retake replaces only the selected photo; Remove removes only the selected photo.",
+    "checkQuality": "Check quality",
+    "unavailableTitle": "Photo unavailable",
+    "unavailableBody": "This photo can’t be shown. Your other photos are not affected.",
+    "emptyTitle": "No photos yet",
+    "emptyBody": "Take a photo to see it here.",
+    "emptyAction": "Open camera",
+    "staleTitle": "This observation is no longer active",
+    "staleBody": "These photos belong to an observation that was discarded or replaced, so they can’t be changed here.",
+    "removeDialog": {
+      "title": "Remove this photo?",
+      "body": "It will be removed from this observation only. Your other photos are not affected.",
+      "bodyLast": "It will be removed from this observation only. Because it is the only photo, the camera will open empty.",
+      "confirm": "Remove photo",
+      "keep": "Keep photo"
+    }
+  },
+  "photoQuality": {
+    "checking": {
+      "title": "Photo check",
+      "heading_one": "Checking {{count}} photo",
+      "heading_other": "Checking {{count}} photos",
+      "running": "The check is running.",
+      "listTitle": "Photos being checked",
+      "photo": "Photo {{number}}",
+      "progress": "Checking photo {{current}} of {{total}}",
+      "spinner": "Checking photos",
+      "cancel": "Cancel check",
+      "cancelHint": "Stops the check. Photos that were already checked keep their results.",
+      "rowLabel": "{{photo}}: {{status}}"
+    },
+    "status": {
+      "passed": "Passed",
+      "needsImprovement": "Needs improvement",
+      "failed": "Failed",
+      "unableToCheck": "Unable to check",
+      "running": "Checking",
+      "waiting": "Waiting"
+    },
+    "statusSpoken": {
+      "passed": "Photo check passed",
+      "needsImprovement": "Photo check found something to improve",
+      "failed": "Photo check failed",
+      "unableToCheck": "The photo check could not run",
+      "running": "Checking this photo",
+      "waiting": "Waiting to be checked"
+    },
+    "review": {
+      "title": "Review photos",
+      "reviewed": "{{reviewed}} of {{total}} photos reviewed",
+      "checkingThis": "Checking this photo…",
+      "checkingThisHint": "Please wait. The actions are available when the check finishes.",
+      "criteriaTitle": "Quality checks",
+      "criteriaNote": "A technical photo check only. It does not identify or diagnose any disease.",
+      "passed": {
+        "heading": "Photo check passed",
+        "body": "This photo looks usable."
+      },
+      "needsImprovement": {
+        "heading": "This photo could be clearer",
+        "body": "Retaking it is recommended. You can still use it."
+      },
+      "failed": {
+        "heading": "This photo may not be usable",
+        "body": "Retaking it is strongly recommended. You can keep it only after you confirm."
+      },
+      "unableToCheck": {
+        "heading": "The check did not run",
+        "body": "This photo has not been marked as passed. You can check again, retake it, or continue without a check."
+      }
+    },
+    "criteria": {
+      "sharpness": "Sharpness & focus",
+      "lighting": "Lighting & exposure",
+      "resolution": "Resolution",
+      "fileValidity": "File validity"
+    },
+    "reasons": {
+      "unmeasured": "Could not be measured",
+      "sharpness": {
+        "ok": "Sharp enough",
+        "soft": "A little soft. Hold the phone steady and let it focus.",
+        "blurry": "Blurry. Hold the phone steady and retake."
+      },
+      "lighting": {
+        "ok": "Lighting is good",
+        "dim": "A little dark. Move to better light.",
+        "dark": "Too dark. Move to better light and retake.",
+        "bright": "A little bright. Avoid glare.",
+        "overexposed": "Too bright. Avoid direct sunlight or glare and retake."
+      },
+      "resolution": {
+        "ok": "Large enough",
+        "small": "A little small. Move closer to the leaf.",
+        "tooSmall": "Too small to be useful. Retake it closer to the leaf.",
+        "unreadable": "Could not be checked because the photo could not be opened."
+      },
+      "fileValidity": {
+        "ok": "The photo file is valid",
+        "invalidFile": "The photo file is damaged or missing. Retake the photo.",
+        "unreadable": "The photo could not be opened, so the file could not be confirmed as valid."
+      }
+    },
+    "values": {
+      "resolution": "Smaller side: {{pixels}} px",
+      "lighting": "Average brightness: {{percent}}%"
+    },
+    "actions": {
+      "usePhoto": "Use photo",
+      "usePhotoAnyway": "Use this photo anyway",
+      "keepAnyway": "Keep this photo anyway",
+      "retake": "Retake photo",
+      "retry": "Check again",
+      "continueWithout": "Continue without a check"
+    },
+    "actionHints": {
+      "usePhoto": "Accepts this photo and moves to the next one",
+      "usePhotoAnyway": "Accepts this photo even though it could be clearer",
+      "keepAnyway": "Asks you to confirm before keeping this photo",
+      "retake": "Replaces only this photo with a new one",
+      "retry": "Runs the quality check on this photo again",
+      "continueWithout": "Asks you to confirm before continuing without a check"
+    },
+    "confirm": {
+      "override": {
+        "title": "Keep this photo?",
+        "body": "This photo did not pass the quality check. A clearer photo is recommended. Your photo is not deleted either way.",
+        "confirm": "Keep photo",
+        "cancel": "Go back"
+      },
+      "acknowledge": {
+        "title": "Continue without a check?",
+        "body": "This photo has not been checked, so its quality is not known.",
+        "confirm": "Continue anyway",
+        "cancel": "Go back"
+      }
+    },
+    "complete": {
+      "title": "Review photos",
+      "heading_one": "{{count}} photo reviewed",
+      "heading_other": "{{count}} photos reviewed",
+      "body": "Review is finished. Continue to the next step.",
+      "summaryTitle": "Summary",
+      "passed": "Passed: {{count}}",
+      "needsImprovement": "Needs improvement: {{count}}",
+      "failed": "Failed: {{count}}",
+      "unableToCheck": "Unable to check: {{count}}",
+      "keptAfterFailure": "Kept after a failed check: {{count}}",
+      "continuedUnchecked": "Continued without a check: {{count}}",
+      "continue": "Continue",
+      "continueHint": "Goes to the Disease & Symptoms step"
+    },
+    "gallery": {
+      "progress": "{{reviewed}} of {{total}} photos reviewed",
+      "checkHint": "Checks every photo, then lets you review each one"
+    },
+    "gate": {
+      "required": "Check the quality of your photos before you continue.",
+      "action": "Check photo quality",
+      "hint": "Opens your photos so you can check and review them"
+    },
+    "why": "Why",
+    "info": "About these photos"
+  },
+  "camera": {
+    "title": "Photo",
+    "modeNormal": "Normal capture",
+    "modeSpecialized": "Specialized capture",
+    "retaking": "Retaking one photo",
+    "preparing": "Preparing camera...",
+    "stateOff": "Off",
+    "stateOn": "On",
+    "flash": {
+      "off": "Off",
+      "auto": "Auto",
+      "on": "On"
+    },
+    "flashChip": "Flash {{mode}}",
+    "flashHint": "Changes the flash setting",
+    "aspectChip": "4:3",
+    "aspectLabel": "Aspect ratio 4:3",
+    "aspectLabelValue": "Aspect ratio {{ratio}}",
+    "aspectHint": "Changes the shape of the photo",
+    "hdChip": "HD {{state}}",
+    "hdHint": "Turns the optional HD quality enhancement on or off",
+    "blurChip": "Blur {{state}}",
+    "blurHint": "Turns the optional blur setting on or off",
+    "leafChip": "Leaf {{state}}",
+    "leafLabel": "Leaf guide {{state}}",
+    "leafHint": "Position the affected leaf inside the guide.",
+    "leafToggleHint": "Shows or hides the leaf guide",
+    "zoomGroup": "Zoom",
+    "zoomOption": "{{level}}x",
+    "zoomUnavailable": "Not available on this phone",
+    "photoCount_one": "{{count}} photo",
+    "photoCount_other": "{{count}} photos",
+    "shutter": "Take photo",
+    "openPhotos": "Review photos ({{count}})",
+    "openPhotosHint": "Opens the photos you have taken",
+    "photoAdded": "Photo added",
+    "aspectMismatch": "This photo was saved as {{width}} × {{height}}, which is not {{requested}}. This phone couldn’t take it in the selected ratio.",
+    "preview": "Preview",
+    "previewDisabledHint": "Take a photo first",
+    "saveDraftAndExit": "Save draft and exit",
+    "accessOff": {
+      "title": "Camera access is off",
+      "body": "TeaLeaf Field Scout needs the camera to capture leaf evidence. Photos are associated with this record.",
+      "note": "If you chose “Don’t ask again”, enable Camera for this app in device settings.",
+      "allow": "Allow camera",
+      "openSettings": "Open device settings"
+    },
+    "unavailable": {
+      "title": "Camera unavailable",
+      "body": "The camera could not be started. It may be in use by another app.",
+      "notInBuild": "The camera is not available in this version of the app.",
+      "tryAgain": "Try again"
+    },
+    "saveFailed": {
+      "title": "Photo couldn’t be saved",
+      "body": "The photo was not stored on this device.",
+      "retake": "Retake photo",
+      "backToPhotos": "Back to photos"
+    }
+  },
+  "details": {
+    "select": "Select",
+    "continue": "Continue to Validation",
+    "symptomsUnavailableTitle": "Symptom options aren’t available yet",
+    "symptomsUnavailableBody": "You can continue without choosing symptoms.",
+    "provisionalNote": "Some of these option lists are provisional and may change.",
+    "fields": {
+      "suspectedIssue": "Suspected Issue",
+      "suspectedIssueOther": "Describe the issue",
+      "severity": "Severity",
+      "symptoms": "Symptoms",
+      "leafSurface": "Leaf Surface",
+      "spreadPattern": "Spread Pattern",
+      "lesionColour": "Lesion Colour",
+      "lesionColourOther": "Describe the lesion colour",
+      "affectedArea": "Affected Leaf Area (%)",
+      "notes": "Additional Notes"
+    },
+    "picker": {
+      "confirm": "Select",
+      "cancel": "Cancel",
+      "close": "Close the list",
+      "empty": "There are no options to choose from.",
+      "clear": "Clear selection"
+    },
+    "suspectedIssue": {
+      "BLISTER_BLIGHT": "Blister Blight",
+      "GRAY_BLIGHT": "Gray Blight",
+      "BLACK_BLIGHT": "Black Blight",
+      "ALGAL_LEAF_SPOT": "Algal Leaf Spot",
+      "SPIDER_MITE_ATTACK": "Spider Mite Attack",
+      "OTHER": "Other"
+    },
+    "severity": {
+      "LOW": "Low",
+      "MODERATE": "Moderate",
+      "HIGH": "High"
+    },
+    "leafSurface": {
+      "UPPER": "Upper",
+      "UNDERSIDE": "Underside",
+      "MARGIN": "Margin",
+      "STEM": "Stem"
+    },
+    "spreadPattern": {
+      "ISOLATED": "Isolated",
+      "CLUSTERED": "Clustered",
+      "UNIFORM": "Uniform"
+    },
+    "lesionColour": {
+      "BROWN_YELLOW_HALO": "Brown with yellow halo",
+      "DARK_BROWN": "Dark brown",
+      "BROWN": "Brown",
+      "YELLOW": "Yellow",
+      "BLACK": "Black",
+      "REDDISH_BROWN": "Reddish brown",
+      "OTHER": "Other"
+    },
+    "validation": {
+      "itemsTitle": "Items to fix",
+      "okTitle": "No required entries or photos are missing",
+      "noticesTitle": "Notices",
+      "edit": "Edit Disease & Symptoms",
+      "notCheckedBody": "Location and possible duplicates are not checked yet."
+    },
+    "errors": {
+      "required": "Choose an option.",
+      "notInCatalogue": "This choice is no longer in the list. Choose again.",
+      "descriptionRequired": "Enter a description.",
+      "tooLong": "This text is too long.",
+      "areaNotANumber": "Enter a whole number from 0 to 100.",
+      "areaDecimal": "Use a whole number, without decimals.",
+      "areaNegative": "The area can’t be negative.",
+      "areaScientific": "Enter a plain whole number.",
+      "areaTooLarge": "The area can’t be more than 100."
+    },
+    "notices": {
+      "notInCatalogue": "{{field}}: “{{value}}” is no longer in the list."
+    },
+    "review": {
+      "notProvided": "Not provided",
+      "notAvailable": "Not available yet",
+      "issueDescription": "Issue description",
+      "lesionDescription": "Lesion colour description",
+      "percent": "{{value}}%",
+      "invalidArea": "{{raw}} (not accepted: {{message}})",
+      "notInList": "(not in the current list)",
+      "sectionDetails": "Disease & Symptoms",
+      "sectionCapture": "Photos and location",
+      "photos": "Photos",
+      "location": "Location",
+      "locationRecorded": "Location recorded",
+      "locationNotRecorded": "No location recorded"
+    },
+    "characterCount": "{{current}} / {{max}} characters",
+    "moreDetails": "More details"
+  },
+  "drafts": {
+    "unavailableTitle": "Saving drafts isn’t available yet",
+    "unavailableBody": "An observation you start is kept only while the app is open and is not saved. You can continue it from the Capture tab.",
+    "loading": "Loading your drafts…",
+    "emptyTitle": "No drafts",
+    "emptyBody": "Drafts you save are listed here.",
+    "errorTitle": "Couldn’t load your drafts",
+    "errorBody": "Your drafts could not be loaded. Try again.",
+    "retry": "Try again",
+    "badge": "Draft",
+    "badgeSpoken": "Status: draft, not submitted",
+    "localId": "Local ID",
+    "lastEdited": "Last edited",
+    "cachedTitle": "Showing saved drafts",
+    "cachedBody": "Drafts were last refreshed {{when}}. They may be outdated.",
+    "photosLabel": "Photos",
+    "summary": "Summary"
+  },
+  "draftDetails": {
+    "unavailableTitle": "Draft not available",
+    "unavailableBody": "There are no saved drafts in this version, so this draft can’t be shown.",
+    "notFoundTitle": "Draft not found",
+    "notFoundBody": "There is no draft with this ID."
+  },
+  "sync": {
+    "unavailableTitle": "Sync isn’t available yet",
+    "unavailableBody": "Nothing is uploaded, queued or retried in this version, so there is nothing to sync.",
+    "statusTitle": "Status",
+    "lastSync": "Last sync",
+    "loading": "Loading the upload queue…",
+    "emptyTitle": "Nothing waiting to upload",
+    "emptyBody": "Records waiting to upload are listed here.",
+    "errorTitle": "Couldn’t load the upload queue",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "offlineTitle": "You’re offline",
+    "offlineBody": "Nothing can be uploaded until the server can be reached. This version does not save records to this phone yet.",
+    "cachedTitle": "Showing saved data",
+    "cachedBody": "The queue was last refreshed {{when}}.",
+    "caption": "Upload status on this device. Review status is shown separately on each record.",
+    "stateLabel": "Upload",
+    "offlineInfo": "About being offline",
+    "captionInfo": "About these statuses",
+    "phoneTitle": "On this phone, not sent",
+    "phoneBody": "Nothing is sent yet. These are kept only while the app is open; closing the app or signing out deletes them.",
+    "version": "Version {{version}}",
+    "status": {
+      "queued": "Waiting to send",
+      "uploading": "Sending",
+      "uploaded": "Sent",
+      "failed": "Needs retry"
+    }
+  },
+  "scope": {
+    "unavailableTitle": "Your division isn’t available yet",
+    "unavailableBody": "Your division is set by a Supervisor or Administrator and can’t be changed in the app. It will show here when your account is connected.",
+    "currentTitle": "Your division"
+  },
+  "observationDetails": {
+    "unavailableTitle": "Observation not available",
+    "unavailableBody": "Observation records aren’t available in this version, so its details can’t be shown."
+  },
+  "settings": {
+    "languageTitle": "Language",
+    "languageNote": "Your language choice is saved on this phone and used the next time the app opens."
+  },
+  "security": {
+    "noteTitle": "Security settings are limited",
+    "noteBody": "Offline unlock and device lock aren’t available yet. An observation in progress is kept only in memory and is not saved to this phone."
+  },
+  "help": {
+    "purpose": "TeaLeaf Field Scout helps field workers record suspected tea-leaf disease observations.",
+    "stepsTitle": "How an observation works",
+    "buildType": "Build type",
+    "buildDevelopment": "Development build",
+    "buildRelease": "Release build"
+  }
+}

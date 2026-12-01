@@ -1,0 +1,24 @@
+// Phase 2E: Gradle init script for the SEPARATE trial application. Used only when passed explicitly with `-I`:
+//
+//   cd C:\TLFS-Frontend\android
+//   $env:ENTRY_FILE = 'src/dev/decoderTrial/index.js'
+//   .\gradlew -I ..\src\dev\decoderTrial\android\trial.init.gradle :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+//
+// What it does, and nothing else:
+//   - gives the app the application ID  com.tealeaf.fieldscout.trial  (the installed TeaLeaf app is com.tealeaf.fieldscout)
+//   - gives the app the label "TLFS decoder trial"
+//   - writes every build output under android/app/build/trial, so the normal android/app/build (and its debug APK) is untouched
+// It changes no signing configuration. The JS entry comes from the ENTRY_FILE variable, which the React Native Gradle plugin
+// honours, so index.js is neither read nor changed.
+
+gradle.beforeProject { project ->
+    if (project.path == ':app') {
+        project.layout.buildDirectory.set(project.layout.projectDirectory.dir('build/trial'))
+        project.pluginManager.withPlugin('com.android.application') {
+            project.extensions.getByName('androidComponents').finalizeDsl { dsl ->
+                dsl.defaultConfig.applicationId = 'com.tealeaf.fieldscout.trial'
+                dsl.defaultConfig.resValue('string', 'app_name', 'TLFS decoder trial')
+            }
+        }
+    }
+}

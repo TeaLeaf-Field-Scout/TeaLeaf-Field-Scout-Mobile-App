@@ -1,0 +1,3184 @@
+{
+ "format": "tealeaf-osm-layout-c",
+ "version": 2,
+ "vectorsRevision": "2.2",
+ "synthetic": true,
+ "note": "Synthetic manifest cases. Derived from synthetic-manifest.json. No OpenStreetMap data. Revision 2.2: the 40 revision-2.1 cases are unchanged; 11 cases were added (M53..M57 for X06, M60..M65 for X07).",
+ "checkOrder": [
+  "1. the manifest is a JSON object, otherwise INVALID_MANIFEST",
+  "2. \"v\" is present and an integer, otherwise INVALID_MANIFEST",
+  "3. \"v\" is not 2 -> UNSUPPORTED_VERSION (before any other field is checked)",
+  "4. the rest is validated against the manifest schema (unknown fields in fixed-structure objects are rejected) -> INVALID_MANIFEST",
+  "5. LOADER: a listed cell whose file is missing is \"unavailable\"; an unlisted cell whose file is missing is \"empty\"",
+  "6. COUNT_MISMATCH only when a VALID manifest is used with a decoded cell: expected count = the listed count, or 0 for an unlisted key"
+ ],
+ "cases": [
+  {
+   "id": "M01-valid-synthetic-manifest",
+   "purpose": "The synthetic manifest as it is.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "category": "valid"
+  },
+  {
+   "id": "M02-valid-with-provenance-object",
+   "purpose": "A valid manifest whose provenance is an object.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": {
+     "note": "synthetic provenance, no OSM data"
+    },
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "category": "valid"
+  },
+  {
+   "id": "M03-valid-count-matches",
+   "purpose": "A valid manifest listing cell -3_2 with 1 record, checked against the 1-record cell V01.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 1
+    }
+   },
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "category": "valid",
+   "cellVector": "V01-minimal-valid-cell"
+  },
+  {
+   "id": "M10-missing-cells",
+   "purpose": "Required field \"cells\" is missing.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data."
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "missing-required-field"
+  },
+  {
+   "id": "M11-missing-classes",
+   "purpose": "Required field \"classes\" is missing.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "missing-required-field"
+  },
+  {
+   "id": "M12-missing-subs",
+   "purpose": "Required field \"subs\" is missing.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "missing-required-field"
+  },
+  {
+   "id": "M13-missing-idmaskbits",
+   "purpose": "Required field \"idMaskBits\" is missing.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "missing-required-field"
+  },
+  {
+   "id": "M14-version-missing",
+   "purpose": "The version field \"v\" is missing.",
+   "manifest": {
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "missing-required-field"
+  },
+  {
+   "id": "M15-cell-is-a-string",
+   "purpose": "Field \"cell\" is the string \"0.1\", not a number.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": "0.1",
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-field-type"
+  },
+  {
+   "id": "M16-marginm-is-a-string",
+   "purpose": "Field \"marginM\" is a string.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": "250",
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-field-type"
+  },
+  {
+   "id": "M17-version-is-a-string",
+   "purpose": "Field \"v\" is the string \"2\", not an integer.",
+   "manifest": {
+    "v": "2",
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-field-type"
+  },
+  {
+   "id": "M18-version-not-an-integer",
+   "purpose": "Field \"v\" is 2.5.",
+   "manifest": {
+    "v": 2.5,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-field-type"
+  },
+  {
+   "id": "M19-provenance-is-a-string",
+   "purpose": "Field \"provenance\" is a string (an object or null is required).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": "text",
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-field-type"
+  },
+  {
+   "id": "M20-manifest-is-an-array",
+   "purpose": "The manifest is a JSON array.",
+   "manifest": [],
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-structure"
+  },
+  {
+   "id": "M21-manifest-is-null",
+   "purpose": "The manifest is null.",
+   "manifest": null,
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-structure"
+  },
+  {
+   "id": "M22-unknown-extra-field",
+   "purpose": "An unknown extra field \"extra\" (the manifest schema allows no additional properties).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {},
+    "extra": 1
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-structure",
+   "note": "Follows manifest.jsonSchema (additionalProperties: false)."
+  },
+  {
+   "id": "M23-format-name-wrong",
+   "purpose": "Field \"format\" is \"other-format\".",
+   "manifest": {
+    "v": 2,
+    "format": "other-format",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-structure",
+   "note": "A wrong format NAME is a malformed manifest, not a version problem."
+  },
+  {
+   "id": "M24-classes-is-an-object",
+   "purpose": "Field \"classes\" is an object, not an array.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": {},
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-class-or-sub-array"
+  },
+  {
+   "id": "M25-classes-has-a-non-string",
+   "purpose": "Field \"classes\" contains a number.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     7
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-class-or-sub-array"
+  },
+  {
+   "id": "M26-classes-too-short",
+   "purpose": "Field \"classes\" has 8 entries (at least 9 are required).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-class-or-sub-array"
+  },
+  {
+   "id": "M27-subs-is-a-string",
+   "purpose": "Field \"subs\" is a string, not an array.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": "synthetic_road",
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-class-or-sub-array"
+  },
+  {
+   "id": "M28-subs-has-a-number",
+   "purpose": "Field \"subs\" contains a number.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     5
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-class-or-sub-array"
+  },
+  {
+   "id": "M29-grid-cell-size-wrong",
+   "purpose": "Field \"cell\" is 0.2 (the grid is 0.1 degree).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.2,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M30-quantization-wrong",
+   "purpose": "Field \"q\" is 1000 (it is 100000 units per degree).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 1000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M31-margin-wrong",
+   "purpose": "Field \"marginM\" is 500 (it is 250).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 500,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M32-tolerance-wrong",
+   "purpose": "Field \"simplifyToleranceM\" is 5 (it is 2).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 5,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M33-clipped-false",
+   "purpose": "Field \"clipped\" is false (it is true).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": false,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M34-bboxorder-wrong",
+   "purpose": "Field \"bboxOrder\" is reversed.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "maxLon",
+     "maxLat",
+     "minLon",
+     "minLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M35-idtypes-wrong",
+   "purpose": "Field \"idTypes\" is [\"w\",\"n\",\"r\"] (it is [\"n\",\"w\",\"r\"]).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "w",
+     "n",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M36-idmaskbits-out-of-range",
+   "purpose": "An id-mask bit value of 256 (the largest allowed value is 128).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64,
+     "extra": 256
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "invalid-grid-or-encoding-parameter"
+  },
+  {
+   "id": "M37-cells-key-malformed",
+   "purpose": "A \"cells\" key that is not \"<ix>_<iy>\".",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "abc": 1
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "other-schema-failure"
+  },
+  {
+   "id": "M38-cells-count-zero",
+   "purpose": "A \"cells\" count of 0 (a listed cell has at least 1 record).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 0
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "other-schema-failure"
+  },
+  {
+   "id": "M39-cells-count-not-integer",
+   "purpose": "A \"cells\" count of 1.5.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 1.5
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "other-schema-failure"
+  },
+  {
+   "id": "M40-version-1",
+   "purpose": "A manifest of version 1, otherwise valid.",
+   "manifest": {
+    "v": 1,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "UNSUPPORTED_VERSION"
+   },
+   "category": "unsupported-version"
+  },
+  {
+   "id": "M41-version-3",
+   "purpose": "A manifest of version 3, otherwise valid.",
+   "manifest": {
+    "v": 3,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "UNSUPPORTED_VERSION"
+   },
+   "category": "unsupported-version"
+  },
+  {
+   "id": "M42-version-0",
+   "purpose": "A manifest of version 0, otherwise valid.",
+   "manifest": {
+    "v": 0,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "UNSUPPORTED_VERSION"
+   },
+   "category": "unsupported-version"
+  },
+  {
+   "id": "M43-version-1-and-malformed",
+   "purpose": "Version 1 AND the \"cells\" field missing: the version is checked first, so the result is UNSUPPORTED_VERSION, not INVALID_MANIFEST.",
+   "manifest": {
+    "v": 1,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data."
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "UNSUPPORTED_VERSION"
+   },
+   "category": "unsupported-version",
+   "note": "Documents the check order: a manifest of another version may have another structure."
+  },
+  {
+   "id": "M50-count-differs-too-high",
+   "purpose": "The manifest lists cell -3_2 with 2 records; the cell V01 has 1.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 2
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "COUNT_MISMATCH"
+   },
+   "category": "count-mismatch",
+   "cellVector": "V01-minimal-valid-cell"
+  },
+  {
+   "id": "M51-count-differs-zero-record-cell",
+   "purpose": "The manifest lists cell -3_2 with 1 record; the cell P10 has 0 (an accepted zero-record cell).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 1
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "COUNT_MISMATCH"
+   },
+   "category": "count-mismatch",
+   "cellVector": "P10-zero-record-cell"
+  },
+  {
+   "id": "M52-count-differs-too-low",
+   "purpose": "The manifest lists cell -3_2 with 3 records; the cell V06 has 4.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 3
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "COUNT_MISMATCH"
+   },
+   "category": "count-mismatch",
+   "cellVector": "V06-multiple-records"
+  },
+  {
+   "id": "M53-unlisted-key-cell-with-records",
+   "purpose": "X06: the valid manifest lists no cells; the supplied cell V01 has 1 record. The expected count of an unlisted key is 0, so the result is COUNT_MISMATCH.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "COUNT_MISMATCH"
+   },
+   "category": "x06-unlisted-key",
+   "cellVector": "V01-minimal-valid-cell"
+  },
+  {
+   "id": "M54-unlisted-key-zero-record-cell",
+   "purpose": "X06: the valid manifest lists no cells; the supplied cell P10 has 0 records. 0 equals the expected count of an unlisted key, so it is accepted.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "category": "x06-unlisted-key",
+   "cellVector": "P10-zero-record-cell"
+  },
+  {
+   "id": "M55-other-key-listed-cell-with-records",
+   "purpose": "X06: the manifest lists only cell 0_0; the supplied cell V01 has key -3_2 (unlisted) and 1 record.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "0_0": 1
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "COUNT_MISMATCH"
+   },
+   "category": "x06-unlisted-key",
+   "cellVector": "V01-minimal-valid-cell"
+  },
+  {
+   "id": "M56-listed-cell-file-missing",
+   "purpose": "X06: the manifest lists cell -3_2 with 1 record but its file is missing. This is a LOADER-level result \"unavailable\"; the decoder is not called and no decoder error code applies.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {
+     "-3_2": 1
+    }
+   },
+   "expected": {
+    "outcome": "unavailable",
+    "errorCode": null
+   },
+   "category": "x06-loader-level",
+   "loader": {
+    "cellKey": "-3_2",
+    "fileMissing": true
+   }
+  },
+  {
+   "id": "M57-unlisted-cell-file-missing",
+   "purpose": "X06: the manifest does not list cell -3_2 and the file is missing: an empty cell (no feature touches it). Loader result \"empty\", not an error.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "empty",
+    "errorCode": null
+   },
+   "category": "x06-loader-level",
+   "loader": {
+    "cellKey": "-3_2",
+    "fileMissing": true
+   }
+  },
+  {
+   "id": "M60-roles-unknown-field",
+   "purpose": "X07: the \"roles\" object has an unknown field next to \"place\".",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint",
+     "extra": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "x07-unknown-field"
+  },
+  {
+   "id": "M61-idmaskbits-unknown-name",
+   "purpose": "X07: \"idMaskBits\" has an unknown name (with a valid bit value).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64,
+     "extra": 128
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "x07-unknown-field"
+  },
+  {
+   "id": "M62-idmaskbits-wrong-value",
+   "purpose": "X07: \"idMaskBits.wikidata\" is 2 (it is 1).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 2,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "x07-unknown-field"
+  },
+  {
+   "id": "M63-idmaskbits-missing-name",
+   "purpose": "X07: \"idMaskBits\" lacks the defined name \"ref\" (all seven are required).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "x07-unknown-field"
+  },
+  {
+   "id": "M64-provenance-free-form-accepted",
+   "purpose": "X07: \"provenance\" is a free-form informational object; unknown fields INSIDE it are accepted (it is not a fixed-structure object).",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": {
+     "unknownField": 1,
+     "nested": {
+      "anything": true
+     }
+    },
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {}
+   },
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "category": "x07-unknown-field"
+  },
+  {
+   "id": "M65-unknown-top-level-structured-field",
+   "purpose": "X07: an unknown top-level field with a structured value, such as a future \"cellsV3\" index.",
+   "manifest": {
+    "v": 2,
+    "format": "tealeaf-osm-layout-c",
+    "q": 100000,
+    "cell": 0.1,
+    "marginM": 250,
+    "simplifyToleranceM": 2,
+    "clipped": true,
+    "source": "synthetic",
+    "roles": {
+     "place": "locality-hint"
+    },
+    "classes": [
+     "street",
+     "street_minor",
+     "institution",
+     "amenity_other",
+     "shop",
+     "landmark",
+     "area",
+     "building",
+     "place"
+    ],
+    "subs": [
+     "synthetic_road",
+     "synthetic_hall",
+     "synthetic_area",
+     "synthetic_place"
+    ],
+    "bboxOrder": [
+     "minLon",
+     "minLat",
+     "maxLon",
+     "maxLat"
+    ],
+    "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+    "idTypes": [
+     "n",
+     "w",
+     "r"
+    ],
+    "idMaskBits": {
+     "wikidata": 1,
+     "wikipedia": 2,
+     "operator": 4,
+     "website": 8,
+     "heritage": 16,
+     "ref": 32,
+     "translation": 64
+    },
+    "emptyCells": "not listed and have no file",
+    "provenance": null,
+    "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+    "cells": {},
+    "cellsV3": {
+     "-3_2": {
+      "records": 1
+     }
+    }
+   },
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "INVALID_MANIFEST"
+   },
+   "category": "x07-unknown-field",
+   "note": "A new manifest field requires a deliberate version decision (a new manifest \"v\"), not silent tolerance."
+  }
+ ],
+ "loaderResults": {
+  "records": "a cell was decoded; expected outcome \"accept\"",
+  "empty": "no cell file and the key is not listed",
+  "unavailable": "no cell file but the key IS listed (data missing); not a decoder error",
+  "decoder error": "one of the 18 stable codes"
+ }
+}

@@ -1,0 +1,167 @@
+import type { FlashMode } from '../../features/observations/camera/cameraSettings';
+import type { CameraFs } from './cameraFs';
+import { buildPhotoMetadata } from './photoMetadata';
+import type { CapturedPhotoSource, StagedPhotoMetadata } from './photoMetadata';
+
+/**
+ * Photo staging (Camera module, phase C5.2). Moves a VALIDATED temporary photo into the app-private
+ * directory `<private root>/photos/staging/` and answers its public metadata, with a `file://` URI.
+ *
+ * - The absolute path stays in this file: callers get the URI and the metadata only.
+ * - A photo is reported staged ONLY after the move succeeded and the destination was re-checked.
+ * - It never overwrites: the destination name is checked free first, and a taken name is retried
+ *   with a new id (a bounded number of times).
+ * - Every failure path removes what it created (best effort) and reports whether the temporary file
+ *   is gone, so the caller (the capture pipeline) knows whether anything is left behind.
+ * - It never throws. Validation (`photoValidation`) happens BEFORE this; the size passed in is the
+ *   validated size.
+ *
+ * Deleting staged photos later (user deletion, orphans) is a separate policy (roadmap C8, D5/D6);
+ * `discardStagedPhoto` only undoes a staging that the pipeline itself must roll back.
+ */
+export const STAGING_DIRECTORY = 'photos/staging';
+export const MAX_NAME_ATTEMPTS = 5;
+
+/** Photo ids become file names, so they are restricted to characters that are safe in a path. */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
+export const STAGED_NAME = /^[A-Za-z0-9_-]{1,64}\.jpg$/;
+
+export interface StagingDeps {
+  fs: CameraFs;
+  /** Produces a fresh photo id; called again when a name is taken. */
+  newId: () => string;
+  /** Milliseconds since the epoch. */
+  now: () => number;
+}
+
+export interface StagePhotoInput {
+  source: CapturedPhotoSource;
+  /** The size validated by `validatePhotoFile`. */
+  sizeBytes: number;
+  flash: FlashMode;
+}
+
+export type StagingFailure =
+  | 'storageUnavailable' // the staging directory could not be prepared
+  | 'invalidId' // the id generator produced an unsafe id
+  | 'nameCollision' // every attempted name was already taken
+  | 'moveFailed' // the file could not be moved
+  | 'verifyFailed'; // after the move the destination was missing or the wrong size
+
+export type StagePhotoResult =
+  | { ok: true; photo: StagedPhotoMetadata }
+  | {
+      ok: false;
+      reason: StagingFailure;
+      /** True when the temporary file no longer exists (moved or deleted); false when it may remain. */
+      tempRemoved: boolean;
+    };
+
+function stagingDirectory(fs: CameraFs): string {
+  return `${fs.privateRoot.replace(/\/+$/, '')}/${STAGING_DIRECTORY}`;
+}
+
+const toFileUri = (path: string): string => `file://${path}`;
+
+/** Best effort delete that reports whether the file is gone afterwards. Never throws. */
+async function removeFile(fs: CameraFs, path: string): Promise<boolean> {
+  try {
+    if (!(await fs.exists(path))) {
+      return true;
+    }
+    await fs.unlink(path);
+    return !(await fs.exists(path));
+  } catch {
+    return false;
+  }
+}
+
+export async function stagePhoto(deps: StagingDeps, input: StagePhotoInput): Promise<StagePhotoResult> {
+  const { fs } = deps;
+  const tempPath = input.source.filePath;
+  const fail = async (reason: StagingFailure, destination?: string): Promise<StagePhotoResult> => {
+    // The destination is only ever a name this call verified FREE, so removing it cannot touch another photo.
+    if (destination !== undefined) {
+      await removeFile(fs, destination);
+    }
+    return { ok: false, reason, tempRemoved: await removeFile(fs, tempPath) };
+  };
+
+  try {
+    const directory = stagingDirectory(fs);
+    try {
+      await fs.mkdir(directory);
+    } catch {
+      return fail('storageUnavailable');
+    }
+
+    let id = '';
+    let destination = '';
+    for (let attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt += 1) {
+      const candidate = deps.newId();
+      if (typeof candidate !== 'string' || !SAFE_ID.test(candidate)) {
+        return fail('invalidId');
+      }
+      const path = `${directory}/${candidate}.jpg`;
+      if (!(await fs.exists(path))) {
+        id = candidate;
+        destination = path;
+        break;
+      }
+    }
+    if (destination === '') {
+      return fail('nameCollision');
+    }
+
+    try {
+      await fs.moveFile(tempPath, destination);
+    } catch {
+      return fail('moveFailed', destination);
+    }
+
+    let verified = false;
+    try {
+      verified = (await fs.exists(destination)) && (await fs.size(destination)) === input.sizeBytes;
+    } catch {
+      verified = false;
+    }
+    if (!verified) {
+      return fail('verifyFailed', destination);
+    }
+
+    // A move is a rename, or a copy then delete: make sure no temporary copy is left behind.
+    await removeFile(fs, tempPath);
+
+    return {
+      ok: true,
+      photo: buildPhotoMetadata({
+        id,
+        uri: toFileUri(destination),
+        source: input.source,
+        sizeBytes: input.sizeBytes,
+        capturedAtMs: deps.now(),
+        flash: input.flash,
+      }),
+    };
+  } catch {
+    // Anything unexpected (a failing clock, a faulty adapter): fail closed and clean up.
+    return { ok: false, reason: 'storageUnavailable', tempRemoved: await removeFile(fs, tempPath) };
+  }
+}
+
+/**
+ * Removes a photo this module staged, by its `file://` URI (the pipeline's rollback). It refuses anything
+ * that is not a photo file directly inside `photos/staging/`, so it can never delete another path.
+ * Returns true when the file is gone afterwards.
+ */
+export async function discardStagedPhoto(fs: CameraFs, uri: string): Promise<boolean> {
+  const prefix = `${toFileUri(stagingDirectory(fs))}/`;
+  if (typeof uri !== 'string' || !uri.startsWith(prefix)) {
+    return false;
+  }
+  const name = uri.slice(prefix.length);
+  if (!STAGED_NAME.test(name)) {
+    return false;
+  }
+  return removeFile(fs, `${stagingDirectory(fs)}/${name}`);
+}

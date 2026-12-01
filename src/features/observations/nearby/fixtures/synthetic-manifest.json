@@ -1,0 +1,55 @@
+{
+  "v": 2,
+  "format": "tealeaf-osm-layout-c",
+  "q": 100000,
+  "cell": 0.1,
+  "marginM": 250,
+  "simplifyToleranceM": 2,
+  "clipped": true,
+  "source": "synthetic",
+  "roles": {
+    "place": "locality-hint"
+  },
+  "classes": [
+    "street",
+    "street_minor",
+    "institution",
+    "amenity_other",
+    "shop",
+    "landmark",
+    "area",
+    "building",
+    "place"
+  ],
+  "subs": [
+    "synthetic_road",
+    "synthetic_hall",
+    "synthetic_area",
+    "synthetic_place"
+  ],
+  "bboxOrder": [
+    "minLon",
+    "minLat",
+    "maxLon",
+    "maxLat"
+  ],
+  "bboxUnit": "1e-5 degrees, relative to the cell origin when stored",
+  "idTypes": [
+    "n",
+    "w",
+    "r"
+  ],
+  "idMaskBits": {
+    "wikidata": 1,
+    "wikipedia": 2,
+    "operator": 4,
+    "website": 8,
+    "heritage": 16,
+    "ref": 32,
+    "translation": 64
+  },
+  "emptyCells": "not listed and have no file",
+  "provenance": null,
+  "licence": "SYNTHETIC TEST DATA. Contains no OpenStreetMap data.",
+  "cells": {}
+}

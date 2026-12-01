@@ -1,0 +1,147 @@
+{
+ "format": "tealeaf-osm-layout-c",
+ "version": 2,
+ "vectorsRevision": "2.2",
+ "synthetic": true,
+ "note": "Test-time generation requirements (decision X03). A future test must GENERATE these inputs in memory; they are not stored in the specification package. The recorded sha-256 and byte length let a test prove that its generator produces exactly the specified bytes.",
+ "cellKey": "-3_2",
+ "provisionalLimits": {
+  "status": "PROVISIONAL",
+  "verticesPerRing": 1000000,
+  "ringsPerPolygon": 65535,
+  "cellBytes": 4194304
+ },
+ "cases": [
+  {
+   "id": "G01-ring-at-vertex-cap",
+   "kind": "generated-valid",
+   "purpose": "One polygon record with one ring of exactly 1,000,000 vertices: the PROVISIONAL per-ring vertex limit itself is accepted.",
+   "recipe": {
+    "record": {
+     "idType": "w",
+     "idNumber": 9000003000001,
+     "cls": "area",
+     "sub": "synthetic_area",
+     "name": "Test Big Ring",
+     "geometry": "polygon"
+    },
+    "rings": 1,
+    "verticesPerRing": 1000000,
+    "vertex": "x = -29000 + i, y = 20000 + (i mod 2), for i = 0 .. 999,999 (the ring is stored open)",
+    "ownBox": [
+     -29000,
+     20000,
+     970999,
+     20001
+    ],
+    "bbox": "omitted (bbox-omitted bit 1): it equals the own box of the record, the form the production builder writes"
+   },
+   "byteLength": 2000034,
+   "sha256": "61169f6883b532e40d71fab56a3dd354ac4c5d9cb726496247fdf5d2307fb909",
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "expectedDecoded": {
+    "records": 1,
+    "rings": 1,
+    "verticesInRing": 1000000,
+    "coordsLength": 2000000,
+    "firstVertex": [
+     -29000,
+     20000
+    ],
+    "lastVertex": [
+     970999,
+     20001
+    ]
+   },
+   "allocationExpectation": "exactly one Int32Array of 2,000,000 elements (8,000,000 bytes) for the geometry; allocated only after the structural bound and the cap have passed"
+  },
+  {
+   "id": "G02-polygon-at-ring-cap",
+   "kind": "generated-valid",
+   "purpose": "One polygon record with exactly 65,535 rings of 3 vertices each: the PROVISIONAL ring limit itself is accepted.",
+   "recipe": {
+    "record": {
+     "idType": "w",
+     "idNumber": 9000003000002,
+     "cls": "area",
+     "sub": "synthetic_area",
+     "name": "Test Many Rings",
+     "geometry": "polygon"
+    },
+    "rings": 65535,
+    "verticesPerRing": 3,
+    "ring": "for r = 0 .. 65,534: x0 = -29000 + (r mod 256) * 8, y0 = 20000 + floor(r / 256) * 8; vertices (x0, y0), (x0 + 4, y0), (x0, y0 + 4)",
+    "ownBox": [
+     -29000,
+     20000,
+     -26956,
+     22044
+    ],
+    "bbox": "omitted, equal to the own box"
+   },
+   "byteLength": 587801,
+   "sha256": "cee19455f1e429fcbeb5563a23bfaa8122bd086ce1e9e4af5c8e5fbda6b2cefa",
+   "expected": {
+    "outcome": "accept",
+    "errorCode": null
+   },
+   "expectedDecoded": {
+    "records": 1,
+    "rings": 65535,
+    "totalVertices": 196605,
+    "coordsLength": 393210,
+    "ringOffsetsLength": 65536
+   },
+   "allocationExpectation": "one coords Int32Array of 393,210 elements and one ring-offsets array of 65,536 entries (not 65,535 separate arrays)"
+  },
+  {
+   "id": "I28-vertex-count-over-cap",
+   "kind": "stored-vector",
+   "purpose": "One above the vertex cap, declared with little data: LIMIT_EXCEEDED (cap checked before the structural bound).",
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "LIMIT_EXCEEDED"
+   }
+  },
+  {
+   "id": "I29-ring-count-over-cap",
+   "kind": "stored-vector",
+   "purpose": "One above the ring cap: LIMIT_EXCEEDED.",
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "LIMIT_EXCEEDED"
+   }
+  },
+  {
+   "id": "I37-declared-vertex-cap-without-data",
+   "kind": "stored-vector",
+   "purpose": "Declared exactly at the vertex cap with almost no data: TRUNCATED (structural bound), no allocation.",
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "TRUNCATED"
+   }
+  },
+  {
+   "id": "I38-declared-ring-cap-without-data",
+   "kind": "stored-vector",
+   "purpose": "Declared exactly at the ring cap with almost no data: TRUNCATED (structural bound), no allocation.",
+   "expected": {
+    "outcome": "reject",
+    "errorCode": "TRUNCATED"
+   }
+  }
+ ],
+ "testRequirements": [
+  "Generate G01 and G02 in memory from the recipes; assert that their byte length and sha-256 equal the recorded values before using them.",
+  "Decode G01 and G02 with the PROVISIONAL limits and assert acceptance and the expected decoded counts and first and last vertices.",
+  "Assert the cap + 1 and declared-at-cap-without-data inputs (I28, I29, I37, I38) are rejected with the stated codes.",
+  "Allocation-safety probe: while decoding I28, I29, I37 and I38 (and the other declared-count rejections), record the length of every typed array the decoder creates (for example by wrapping the Int32Array constructor in the test); assert none exceeds a small bound (such as 1,024 elements): a rejected input must not allocate geometry memory.",
+  "Inject smaller limits for fast variants of the same tests (the limits are parameters, not format constants); the full-size cases run once.",
+  "Run the two generated accept cases under a time and memory sanity check in Jest (V8); these figures are NOT Hermes or Redmi 13C measurements.",
+  "A decoder must compute the own bounding box with a loop. The existing reference decoder uses Math.min(...array), which overflows the call stack for these two inputs, so it cannot decode G01 or G02; they are validated against the bytes of the production builder instead."
+ ],
+ "provisionalNotice": "The limits remain PROVISIONAL until Redmi 13C device validation. These tests check the decoder against the provisional values; they do not validate the values."
+}
