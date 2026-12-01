@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The window colour shown by Android while the app starts, before React Native draws the Splash. It is the Splash's own
+         root colour (colors.brand.forest, #214622) so the hand-off has no white or black flash. A colour only: no photo drawable. -->
+    <color name="launch_window_background">#214622</color>
+</resources>

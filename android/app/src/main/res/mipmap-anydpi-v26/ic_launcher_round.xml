@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive launcher icon (Android 8.0+). The foreground is the official TeaLeaf Field Scout symbol (green leaf + data bars, symbol only,
+     transparent background) inside the 66 dp safe zone; the background is the brand canvas colour. Older Android uses the PNGs in mipmap-*dpi. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>
