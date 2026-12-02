@@ -32,21 +32,21 @@ export class InMemoryWorkspaceRegistry implements WorkspaceRegistry {
     return `${id}:${generation}`;
   }
 
-  list(): WorkspaceRecord[] {
+  async list(): Promise<WorkspaceRecord[]> {
     return [...this.rows.values()].map(r => ({ ...r }));
   }
 
-  get(id: WorkspaceId, generation: number): WorkspaceRecord | undefined {
+  async get(id: WorkspaceId, generation: number): Promise<WorkspaceRecord | undefined> {
     const row = this.rows.get(InMemoryWorkspaceRegistry.key(id, generation));
     return row ? { ...row } : undefined;
   }
 
-  put(record: WorkspaceRecord): void {
+  async put(record: WorkspaceRecord): Promise<void> {
     assertValidRecord(record);
     this.rows.set(InMemoryWorkspaceRegistry.key(record.workspaceId, record.generation), { ...record });
   }
 
-  removeCreatingIntent(id: WorkspaceId, generation: number): void {
+  async removeCreatingIntent(id: WorkspaceId, generation: number): Promise<void> {
     const key = InMemoryWorkspaceRegistry.key(id, generation);
     if (this.rows.get(key)?.state !== 'CREATING') {
       throw new WorkspaceError('INVALID_RECORD', 'Only a CREATING intent can be removed.');
@@ -113,13 +113,13 @@ export function crashingRegistry(inner: WorkspaceRegistry, plan: CrashPlan): Wor
   return {
     list: () => inner.list(),
     get: (id, g) => inner.get(id, g),
-    put: record => {
+    put: async record => {
       plan.tick();
-      inner.put(record);
+      await inner.put(record);
     },
-    removeCreatingIntent: (id, g) => {
+    removeCreatingIntent: async (id, g) => {
       plan.tick();
-      inner.removeCreatingIntent(id, g);
+      await inner.removeCreatingIntent(id, g);
     },
   };
 }

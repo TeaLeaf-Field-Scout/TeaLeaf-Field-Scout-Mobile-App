@@ -397,6 +397,8 @@ describe('Design Kit stays out of production code', () => {
       // Dashboard D6: the Profile screen loads it to know whether the Home data is the labelled sample.
       'ProfileScreen.tsx',
       'RootNavigator.tsx',
+      // DB-1: the persistence switch loads the debug workspace wiring the same way (release gets no manager).
+      'persistence.ts',
     ]);
     for (const { text } of loaders) {
       // The require must sit inside the true branch of `__DEV__ ? ... : null`.
@@ -413,12 +415,17 @@ describe('Design Kit stays out of production code', () => {
       'AuthDebugPanel.tsx',
       'AuthDebugPreview.tsx',
       'ButtonsSection.tsx',
+      // DB-1: the debug-only local database check (synthetic references, debug gate, synthetic migrations).
+      'DbDevEntry.tsx',
       'DesignKitEntry.tsx',
       'DesignKitScreen.tsx',
       'FeedbackSection.tsx',
       'FormFieldsSection.tsx',
       'Section.tsx',
       'SelectionSection.tsx',
+      // DB-1 debug-only database check files (sorted order: lower-case d, b before e).
+      'dbDevActions.ts',
+      'debugRuntime.ts',
       // Milestone 1 authentication demo (development only; not yet loaded by any file).
       'demoAuthAdapter.ts',
       'demoConnectivity.ts',

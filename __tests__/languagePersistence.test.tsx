@@ -157,7 +157,8 @@ describe('saving the language', () => {
       }
     };
     walk(nodePath.join(__dirname, '..', 'src'));
-    expect([...users].sort()).toEqual(['languagePreference.ts', 'rememberedWorkerId.ts']);
+    // debugRuntime.ts (src/dev/db) is the debug-only workspace registry store; it is never part of a release bundle (designKit.test.tsx).
+    expect([...users].sort()).toEqual(['debugRuntime.ts', 'languagePreference.ts', 'rememberedWorkerId.ts']);
   });
 });
 

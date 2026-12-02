@@ -5,7 +5,7 @@ import { DatabaseError } from '../src/services/storage/databaseErrors';
 import { DatabaseKey } from '../src/services/storage/databaseKey';
 import { readDbIdentity } from '../src/services/workspace/dbIdentity';
 import { KeychainKeyStore } from '../src/services/workspace/KeychainKeyStore';
-import { DenyAllGate } from '../src/services/workspace/ports';
+import { DenyAllGate, RegistryUnavailableError } from '../src/services/workspace/ports';
 import { WorkspaceManager } from '../src/services/workspace/WorkspaceManager';
 import {
   assertValidRecord,
@@ -31,6 +31,7 @@ import {
   REFS_A,
   REFS_B,
   REFS_OTHER_ACCOUNT,
+  ScriptedGate,
   seededFill,
   SimulatedCrash,
 } from '../test-utils/workspaceTestKit';
@@ -220,16 +221,16 @@ describe('Identifiers, references and records', () => {
     expect(({} as { polluted?: boolean }).polluted).toBeUndefined();
   });
 
-  test('the in-memory registry validates, and removes only a CREATING intent', () => {
+  test('the in-memory registry validates, and removes only a CREATING intent', async () => {
     const registry = new InMemoryWorkspaceRegistry();
     const record: WorkspaceRecord = { workspaceId: 'b'.repeat(32), generation: 1, state: 'ACTIVE', unsyncedCount: 0, lastUsedAt: 5 };
-    registry.put(record);
-    expect(() => registry.removeCreatingIntent(record.workspaceId, 1)).toThrow(WorkspaceError);
-    expect(registry.list()).toEqual([record]);
-    expect(() => registry.put({ ...record, extra: 1 } as unknown as WorkspaceRecord)).toThrow(WorkspaceError);
-    registry.put({ ...record, generation: 2, state: 'CREATING' });
-    registry.removeCreatingIntent(record.workspaceId, 2);
-    expect(registry.list()).toEqual([record]);
+    await registry.put(record);
+    await expect(registry.removeCreatingIntent(record.workspaceId, 1)).rejects.toThrow(WorkspaceError);
+    expect(await registry.list()).toEqual([record]);
+    await expect(registry.put({ ...record, extra: 1 } as unknown as WorkspaceRecord)).rejects.toThrow(WorkspaceError);
+    await registry.put({ ...record, generation: 2, state: 'CREATING' });
+    await registry.removeCreatingIntent(record.workspaceId, 2);
+    expect(await registry.list()).toEqual([record]);
   });
 });
 
@@ -396,7 +397,7 @@ describe('Creating a workspace', () => {
     expect(created).toMatchObject({ generation: 1, resumed: false });
     expect(isWorkspaceId(id)).toBe(true);
 
-    expect(kit.registry.list()).toEqual([
+    expect((await kit.registry.list())).toEqual([
       { workspaceId: id, generation: 1, state: 'ACTIVE', unsyncedCount: 0, lastUsedAt: kit.now.value },
     ]);
     expect([...fakeKeychain.items.keys()].sort()).toEqual([keyServiceFor(id, 1), metaServiceFor(id)].sort());
@@ -438,7 +439,7 @@ describe('Creating a workspace', () => {
     const secrets = [...allKeyHexes()];
     expectNoLeak([...fakeKeychain.items.keys()], secrets);
     expectNoLeak([...kit.driver.files.keys()], secrets);
-    expectNoLeak(kit.registry.list(), secrets);
+    expectNoLeak((await kit.registry.list()), secrets);
     expectNoLeak(created, secrets);
     expectNoLeak(kit.driver.calls, secrets);
     expectNoLeak(kit.gate.requests.map(r => ({ purpose: r.purpose, workspaceId: r.workspaceId })), secrets);
@@ -463,7 +464,7 @@ describe('Creating a workspace', () => {
     const first = await createWorkspace(kit);
     const again = fail(await kit.manager.createWorkspace(REFS_A));
     expect(again).toMatchObject({ reason: 'WORKSPACE_EXISTS', workspaceId: first.workspaceId });
-    expect(kit.registry.list()).toHaveLength(1);
+    expect((await kit.registry.list())).toHaveLength(1);
     expect(fakeKeychain.items.size).toBe(2);
   });
 
@@ -476,7 +477,7 @@ describe('Creating a workspace', () => {
     expect(new Set(ids).size).toBe(3);
     expect(new Set(ids.map(i => keyHexOf(i))).size).toBe(3);
     expect(kit.driver.files.size).toBe(3);
-    expect(kit.registry.list()).toHaveLength(3);
+    expect((await kit.registry.list())).toHaveLength(3);
   });
 
   test('refuses to create without an allowed gate decision and writes nothing', async () => {
@@ -486,7 +487,7 @@ describe('Creating a workspace', () => {
     expect(failure).toMatchObject({ reason: 'ACCESS_DENIED', gate: 'NO_POLICY' });
     expect(fakeKeychain.items.size).toBe(0);
     expect(fakeKeychain.setCalls).toEqual([]);
-    expect(kit.registry.list()).toEqual([]);
+    expect((await kit.registry.list())).toEqual([]);
     expect(kit.driver.files.size).toBe(0);
     expect(kit.gate.requests.map(r => [r.purpose, r.workspaceId])).toEqual([['create', null]]);
   });
@@ -522,8 +523,8 @@ describe('Offline-access gate: default deny-all, evaluated before any key is rea
 
     expect(fakeKeychain.readCalls.filter(s => s.includes('.key.'))).toEqual([]);
     expect(fakeKeychain.setCalls.length).toBe(writesBefore);
-    expect(kit.registry.list()).toHaveLength(1);
-    expect(kit.registry.list()[0].state).toBe('ACTIVE'); // NO_POLICY is never persisted as a state
+    expect((await kit.registry.list())).toHaveLength(1);
+    expect((await kit.registry.list())[0].state).toBe('ACTIVE'); // NO_POLICY is never persisted as a state
     expectFilesUnchanged(kit, filesBefore);
   });
 
@@ -541,20 +542,20 @@ describe('Offline-access gate: default deny-all, evaluated before any key is rea
   test('EXPIRED and REVOKED are persisted as states; NO_POLICY is not; allowing again restores ACTIVE', async () => {
     const kit = await createKit();
     const { workspaceId } = await createWorkspace(kit);
-    const state = () => kit.registry.list().find(r => r.workspaceId === workspaceId)!.state;
+    const state = async () => (await kit.registry.list()).find(r => r.workspaceId === workspaceId)!.state;
 
     kit.gate.decision = { allowed: false, reason: 'EXPIRED' };
     expect(fail(await kit.manager.unlock(REFS_A))).toMatchObject({ gate: 'EXPIRED' });
-    expect(state()).toBe('ACCESS_EXPIRED');
+    expect(await state()).toBe('ACCESS_EXPIRED');
     kit.gate.decision = { allowed: false, reason: 'NO_POLICY' };
     await kit.manager.unlock(REFS_A);
-    expect(state()).toBe('ACCESS_EXPIRED');
+    expect(await state()).toBe('ACCESS_EXPIRED');
     kit.gate.decision = { allowed: false, reason: 'REVOKED' };
     await kit.manager.unlock(REFS_A);
-    expect(state()).toBe('ACCESS_REVOKED');
+    expect(await state()).toBe('ACCESS_REVOKED');
     kit.gate.decision = { allowed: true };
     ok(await kit.manager.unlock(REFS_A));
-    expect(state()).toBe('ACTIVE');
+    expect(await state()).toBe('ACTIVE');
     expect(fakeKeychain.overwriteCount).toBe(0);
   });
 
@@ -569,7 +570,7 @@ describe('Offline-access gate: default deny-all, evaluated before any key is rea
 
 // ===========================================================================
 describe('Unlock, lock and switching', () => {
-  test('unlock returns a working encrypted database; lock closes it and it cannot be re-opened', async () => {
+  test('unlock returns a working encrypted database; lock refuses use but never closes it; unlock again reuses the same connection', async () => {
     const kit = await createKit();
     const { workspaceId } = await createWorkspace(kit);
     const unlocked = ok(await kit.manager.unlock(REFS_A));
@@ -580,30 +581,66 @@ describe('Unlock, lock and switching', () => {
 
     await kit.manager.lock();
     expect(kit.manager.activeWorkspace()).toBeNull();
-    await expect(unlocked.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'NOT_OPEN' });
-    // A re-open after lock must not reach the key store behind the gate's back.
+    // Containment (DB-0): locked, not closed. Every call is refused; the key store is not read.
+    await expect(unlocked.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'LOCKED' });
+    await expect(unlocked.database.transaction(async () => 1)).rejects.toMatchObject({ code: 'LOCKED' });
     fakeKeychain.readCalls = [];
-    await expect(unlocked.database.open()).rejects.toMatchObject({ code: 'KEY_UNAVAILABLE' });
+    await unlocked.database.open();
+    await expect(unlocked.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'LOCKED' });
     expect(fakeKeychain.readCalls).toEqual([]);
+    expect(kit.driver.connections.filter(c => !c.closed)).toHaveLength(1); // the workspace connection is still open
+
+    const connectionsBefore = kit.driver.connections.length;
+    const again = ok(await kit.manager.unlock(REFS_A));
+    expect(again.database).toBe(unlocked.database); // the same object: no new connection
+    expect(kit.driver.connections).toHaveLength(connectionsBefore);
+    expect((await again.database.execute('SELECT workspace_id FROM db_identity')).rows).toEqual([{ workspace_id: workspaceId }]);
+  });
+
+  test('lock waits for queued work and never drops it', async () => {
+    const kit = await createKit();
+    await createWorkspace(kit);
+    const { database } = ok(await kit.manager.unlock(REFS_A));
+    await database.execute('CREATE TABLE t(v INTEGER)');
+    const pending = [1, 2, 3].map(v => database.execute('INSERT INTO t(v) VALUES (?)', [v]));
+    await kit.manager.lock(); // queued before the lock: finishes first
+    await Promise.all(pending);
+    ok(await kit.manager.unlock(REFS_A));
+    expect((await database.execute('SELECT count(*) AS n FROM t')).rows).toEqual([{ n: 3 }]);
+  });
+
+  test('an unreadable registry fails closed: no unlock, no creation, nothing opened', async () => {
+    const kit = await createKit();
+    await createWorkspace(kit);
+    const broken = new WorkspaceManager({
+      keyStore: new KeychainKeyStore(),
+      registry: { list: () => Promise.reject(new RegistryUnavailableError('UNREADABLE')), get: () => Promise.reject(new RegistryUnavailableError('UNREADABLE')), put: () => Promise.reject(new RegistryUnavailableError('UNREADABLE')), removeCreatingIntent: () => Promise.reject(new RegistryUnavailableError('UNREADABLE')) },
+      driver: kit.driver,
+      gate: new ScriptedGate(),
+    });
+    const opens = kit.driver.connections.length;
+    expect(await broken.unlock(REFS_A)).toEqual({ ok: false, reason: 'REGISTRY_UNAVAILABLE' });
+    expect(await broken.createWorkspace(REFS_B)).toEqual({ ok: false, reason: 'REGISTRY_UNAVAILABLE' });
+    expect(kit.driver.connections).toHaveLength(opens);
   });
 
   test('unlock updates last-used time and keeps the unsynced count', async () => {
     const kit = await createKit();
     const { workspaceId } = await createWorkspace(kit);
-    kit.registry.put({ ...kit.registry.list()[0], unsyncedCount: 7 });
+    await kit.registry.put({ ...(await kit.registry.list())[0], unsyncedCount: 7 });
     kit.now.value += 5000;
     ok(await kit.manager.unlock(REFS_A));
-    expect(kit.registry.get(workspaceId, 1)).toMatchObject({ unsyncedCount: 7, lastUsedAt: kit.now.value, state: 'ACTIVE' });
+    expect((await kit.registry.get(workspaceId, 1))).toMatchObject({ unsyncedCount: 7, lastUsedAt: kit.now.value, state: 'ACTIVE' });
   });
 
-  test('switching closes the previous workspace; there is one active workspace at a time', async () => {
+  test('switching locks the previous workspace (never closes it); there is one active workspace at a time', async () => {
     const kit = await createKit();
     const a = await createWorkspace(kit, REFS_A);
     const b = await createWorkspace(kit, REFS_B);
     const first = ok(await kit.manager.unlock(REFS_A));
     const second = ok(await kit.manager.unlock(REFS_B));
     expect(kit.manager.activeWorkspace()).toEqual({ workspaceId: b.workspaceId, generation: 1 });
-    await expect(first.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'NOT_OPEN' });
+    await expect(first.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'LOCKED' });
     expect((await second.database.execute('SELECT company_ref FROM db_identity')).rows).toEqual([{ company_ref: REFS_B.companyRef }]);
     expect(a.workspaceId).not.toBe(b.workspaceId);
   });
@@ -635,7 +672,7 @@ describe('Unlock, lock and switching', () => {
     const before = filesState(kit);
     const failure = fail(await kit.manager.unlock(REFS_A));
     expect(failure).toMatchObject({ reason: 'IDENTITY_MISMATCH', workspaceId });
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('UNREADABLE');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('UNREADABLE');
     expect(kit.manager.activeWorkspace()).toBeNull();
     expect(kit.driver.connections[kit.driver.connections.length - 1].closed).toBe(true);
     expectFilesUnchanged(kit, before);
@@ -682,7 +719,8 @@ describe('Unlock, lock and switching', () => {
     expect(results[0]).toMatchObject({ ok: true });
     expect(results[1]).toMatchObject({ ok: true });
     expect(kit.manager.activeWorkspace()).not.toBeNull();
-    expect(kit.driver.connections.filter(c => !c.closed).length).toBe(1);
+    // Both workspaces stay open for the life of the process (DB-0 containment); only one is usable.
+    expect(kit.driver.connections.filter(c => !c.closed).length).toBe(2);
   });
 });
 
@@ -697,7 +735,7 @@ describe('Key states: missing, unavailable and corrupted stay distinct and never
     const writesBefore = fakeKeychain.setCalls.length;
 
     expect(fail(await kit.manager.unlock(REFS_A))).toMatchObject({ reason: 'LOCKED_KEY_MISSING', workspaceId });
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('LOCKED_KEY_MISSING');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('LOCKED_KEY_MISSING');
     // The caller cannot get a replacement by asking to create again.
     expect(fail(await kit.manager.createWorkspace(REFS_A))).toMatchObject({ reason: 'WORKSPACE_EXISTS', workspaceId });
 
@@ -721,7 +759,7 @@ describe('Key states: missing, unavailable and corrupted stay distinct and never
   test('a corrupted store and an unavailable store give different reasons, change nothing, and recover when readable', async () => {
     const kit = await createKit();
     const { workspaceId } = await createWorkspace(kit);
-    const registryBefore = kit.registry.list();
+    const registryBefore = (await kit.registry.list());
     const items = fakeKeychain.snapshot();
     const filesBefore = filesState(kit);
     const writes = fakeKeychain.setCalls.length;
@@ -749,7 +787,7 @@ describe('Key states: missing, unavailable and corrupted stay distinct and never
     expect((await kit.manager.reconcile()).store).toBe('corrupted');
 
     fakeKeychain.mode = 'ok';
-    expect(kit.registry.list()).toEqual(registryBefore);
+    expect((await kit.registry.list())).toEqual(registryBefore);
     expect(fakeKeychain.snapshot()).toEqual(items);
     expect(fakeKeychain.setCalls.length).toBe(writes);
     expectFilesUnchanged(kit, filesBefore);
@@ -783,11 +821,11 @@ describe('Key states: missing, unavailable and corrupted stay distinct and never
     const saved = fakeKeychain.items.get(keyServiceFor(workspaceId, 1))!;
     fakeKeychain.items.delete(keyServiceFor(workspaceId, 1));
     await kit.manager.unlock(REFS_A);
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('LOCKED_KEY_MISSING');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('LOCKED_KEY_MISSING');
     fakeKeychain.items.set(keyServiceFor(workspaceId, 1), saved);
     const unlocked = ok(await kit.manager.unlock(REFS_A));
     expect(unlocked.workspaceId).toBe(workspaceId);
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('ACTIVE');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('ACTIVE');
   });
 });
 
@@ -803,7 +841,7 @@ describe('Mapping states: a failed or ambiguous lookup is never permission to cr
 
     const report = await kit.manager.reconcile();
     expect(report.blockers).toContainEqual({ code: 'MAPPING_MISSING', workspaceId });
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('MAPPING_MISSING');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('MAPPING_MISSING');
 
     // Neither the same pair nor any other pair can create while it is unmapped.
     expect(fail(await kit.manager.createWorkspace(REFS_A))).toMatchObject({ reason: 'CREATION_BLOCKED' });
@@ -814,7 +852,7 @@ describe('Mapping states: a failed or ambiguous lookup is never permission to cr
 
     expectFilesUnchanged(kit, filesBefore);
     expect(fakeKeychain.setCalls.length).toBe(writes);
-    expect(kit.registry.list()).toHaveLength(1);
+    expect((await kit.registry.list())).toHaveLength(1);
 
     // Restoring the mapping unblocks everything; nothing was lost.
     fakeKeychain.items.set(metaServiceFor(workspaceId), metaItem);
@@ -829,7 +867,7 @@ describe('Mapping states: a failed or ambiguous lookup is never permission to cr
     const second = generateWorkspaceId(seededFill(77));
     fakeKeychain.items.set(metaServiceFor(second), { username: REFS_A.accountRef, password: REFS_A.companyRef });
     fakeKeychain.items.set(keyServiceFor(second, 1), { username: 'key', password: 'fedcba9876543210'.repeat(4) });
-    kit.registry.put({ workspaceId: second, generation: 1, state: 'ACTIVE', unsyncedCount: 0, lastUsedAt: 1 });
+    await kit.registry.put({ workspaceId: second, generation: 1, state: 'ACTIVE', unsyncedCount: 0, lastUsedAt: 1 });
     const filesBefore = filesState(kit);
 
     const report = await kit.manager.reconcile();
@@ -839,11 +877,11 @@ describe('Mapping states: a failed or ambiguous lookup is never permission to cr
         { code: 'MAPPING_CONFLICT', workspaceId: second },
       ]),
     );
-    expect(kit.registry.get(first.workspaceId, 1)!.state).toBe('MAPPING_CONFLICT');
+    expect((await kit.registry.get(first.workspaceId, 1))!.state).toBe('MAPPING_CONFLICT');
     expect(fail(await kit.manager.unlock(REFS_A)).reason).toBe('MAPPING_CONFLICT');
     expect(fail(await kit.manager.createWorkspace(REFS_A)).reason).toBe('MAPPING_CONFLICT');
     expect(fail(await kit.manager.startNewGeneration(REFS_A)).reason).toBe('MAPPING_CONFLICT');
-    expect(kit.registry.list()).toHaveLength(2);
+    expect((await kit.registry.list())).toHaveLength(2);
     expectFilesUnchanged(kit, filesBefore);
   });
 
@@ -946,8 +984,8 @@ describe('Key loss: an explicit new generation that is never "recovered history"
     const row = kit.driver.dbOf(newName).exec('SELECT generation, predecessor_generation FROM db_identity')[0].values[0];
     expect(row).toEqual([2, 1]);
 
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('SUPERSEDED');
-    expect(kit.registry.get(workspaceId, 2)!.state).toBe('ACTIVE');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('SUPERSEDED');
+    expect((await kit.registry.get(workspaceId, 2))!.state).toBe('ACTIVE');
     expect(fakeKeychain.overwriteCount).toBe(0);
     expect(kit.gate.requests.map(r => r.purpose)).toEqual(['create', 'unlock', 'new_generation']);
   });
@@ -967,12 +1005,12 @@ describe('Key loss: an explicit new generation that is never "recovered history"
     await kit.manager.reconcile(); // records the lost key as LOCKED_KEY_MISSING
     const items = fakeKeychain.snapshot();
     const filesBefore = filesState(kit);
-    const registryBefore = kit.registry.list();
+    const registryBefore = (await kit.registry.list());
     kit.gate.decision = { allowed: false, reason: 'NO_POLICY' };
     expect(fail(await kit.manager.startNewGeneration(REFS_A))).toMatchObject({ reason: 'ACCESS_DENIED' });
     expect(fakeKeychain.snapshot()).toEqual(items);
     expectFilesUnchanged(kit, filesBefore);
-    expect(kit.registry.list()).toEqual(registryBefore);
+    expect((await kit.registry.list())).toEqual(registryBefore);
   });
 
   test('an existing file for the next generation is never overwritten or keyed', async () => {
@@ -1050,9 +1088,9 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
       expect(fakeKeychain.resetCalls).toBe(0);
 
       // Exactly one usable workspace for the pair, and it unlocks with a valid identity.
-      const active = kit.registry.list().filter(r => r.state === 'ACTIVE');
+      const active = (await kit.registry.list()).filter(r => r.state === 'ACTIVE');
       expect({ n, count: active.length }).toEqual({ n, count: 1 });
-      expect(kit.registry.list().filter(r => r.state === 'CREATING')).toEqual([]);
+      expect((await kit.registry.list()).filter(r => r.state === 'CREATING')).toEqual([]);
       const unlocked = ok(await recovered.unlock(REFS_A));
       expect(unlocked.workspaceId).toBe(active[0].workspaceId);
       expect(unlocked.workspaceId).toBe(result.workspaceId);
@@ -1097,7 +1135,7 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
       await recovered.reconcile();
       // The very last bookkeeping write may be what was interrupted: then the new
       // generation already exists and reconcile has repaired the old row.
-      if (kit.registry.get(workspaceId, 2)?.state !== 'ACTIVE') {
+      if ((await kit.registry.get(workspaceId, 2))?.state !== 'ACTIVE') {
         const attempt = await recovered.startNewGeneration(REFS_A);
         expect({ n, attempt }).toMatchObject({ n, attempt: { ok: true } });
         const result = ok(attempt);
@@ -1109,8 +1147,8 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
       expect(kit.driver.keyOf(oldName)).toBe(oldKey);
       expect(JSON.stringify(oldDb.exec('SELECT * FROM precious'))).toBe(oldRows);
       expect(fakeKeychain.items.has(keyServiceFor(workspaceId, 1))).toBe(false);
-      expect(kit.registry.get(workspaceId, 1)!.state).toBe('SUPERSEDED');
-      expect(kit.registry.get(workspaceId, 2)!.state).toBe('ACTIVE');
+      expect((await kit.registry.get(workspaceId, 1))!.state).toBe('SUPERSEDED');
+      expect((await kit.registry.get(workspaceId, 2))!.state).toBe('ACTIVE');
       expect(fakeKeychain.overwriteCount).toBe(0);
       expect(fakeKeychain.resetCalls).toBe(0);
       expect(ok(await recovered.unlock(REFS_A)).generation).toBe(2);
@@ -1131,13 +1169,13 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
       },
     });
     await expect(stopAfterKey.createWorkspace(REFS_A)).rejects.toBeInstanceOf(SimulatedCrash);
-    const [row] = kit.registry.list();
+    const [row] = (await kit.registry.list());
     expect(row.state).toBe('CREATING');
     // The mapping vanishes (for example a store fault) while the key survives.
     const keys = fakeKeychain.snapshot();
     fakeKeychain.items.delete(metaServiceFor(row.workspaceId));
     const report = await kit.manager.reconcile();
-    expect(kit.registry.get(row.workspaceId, 1)!.state).toBe('MAPPING_MISSING');
+    expect((await kit.registry.get(row.workspaceId, 1))!.state).toBe('MAPPING_MISSING');
     expect(report.blockers).toContainEqual({ code: 'MAPPING_MISSING', workspaceId: row.workspaceId });
     expect(fail(await kit.manager.createWorkspace(REFS_A)).reason).toBe('CREATION_BLOCKED');
     expect(fakeKeychain.items.get(keyServiceFor(row.workspaceId, 1))).toEqual(keys[keyServiceFor(row.workspaceId, 1)]);
@@ -1145,10 +1183,10 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
 
   test('an empty intent (nothing was created) is the only thing ever removed', async () => {
     const kit = await createKit();
-    kit.registry.put({ workspaceId: generateWorkspaceId(seededFill(31)), generation: 1, state: 'CREATING', unsyncedCount: 0, lastUsedAt: 1 });
+    await kit.registry.put({ workspaceId: generateWorkspaceId(seededFill(31)), generation: 1, state: 'CREATING', unsyncedCount: 0, lastUsedAt: 1 });
     const report = await kit.manager.reconcile();
     expect(report.droppedIntents).toBe(1);
-    expect(kit.registry.list()).toEqual([]);
+    expect((await kit.registry.list())).toEqual([]);
     expect(kit.registry.removed).toHaveLength(1);
   });
 
@@ -1179,7 +1217,7 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
     });
     await dying.createWorkspace(REFS_A);
     kit.driver.simulateProcessDeath();
-    const [row] = kit.registry.list();
+    const [row] = (await kit.registry.list());
     const name = databaseNameFor(row.workspaceId, 1);
     expect(kit.driver.files.get(name)!.empty).toBe(true); // 0 bytes: never written
     expect(await kit.driver.probeUnkeyed(name)).toBe('plaintext'); // looks "readable without a key"
@@ -1198,11 +1236,11 @@ describe('Crash safety: an interruption after every step leaves a recoverable, n
     kit.driver.seedPlaintext(name, db => db.run("CREATE TABLE secret (v); INSERT INTO secret VALUES ('x')"));
     fakeKeychain.items.set(metaServiceFor(workspaceId), { username: REFS_A.accountRef, password: REFS_A.companyRef });
     fakeKeychain.items.set(keyServiceFor(workspaceId, 1), { username: 'key', password: '0123456789abcdef'.repeat(4) });
-    kit.registry.put({ workspaceId, generation: 1, state: 'CREATING', unsyncedCount: 0, lastUsedAt: 1 });
+    await kit.registry.put({ workspaceId, generation: 1, state: 'CREATING', unsyncedCount: 0, lastUsedAt: 1 });
     const before = filesState(kit);
     const failure = fail(await kit.manager.createWorkspace(REFS_A));
     expect(failure).toMatchObject({ reason: 'UNREADABLE', detail: 'PLAINTEXT_DETECTED', workspaceId });
-    expect(kit.registry.get(workspaceId, 1)!.state).toBe('UNREADABLE');
+    expect((await kit.registry.get(workspaceId, 1))!.state).toBe('UNREADABLE');
     expectFilesUnchanged(kit, before);
     expect(kit.driver.keyOf(name)).toBeNull();
   });
@@ -1247,7 +1285,7 @@ describe('Nothing sensitive leaks through results, errors or registry; no delete
       }
     }
     record(errors);
-    record(kit.manager.listWorkspaces());
+    record(await kit.manager.listWorkspaces());
     record([...fakeKeychain.items.keys()]);
     record([...kit.driver.files.keys()]);
 
