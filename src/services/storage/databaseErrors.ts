@@ -27,6 +27,7 @@ export type DatabaseErrorCode =
   | 'INTEGRITY_FAILED'
   // Use of an open database.
   | 'NOT_OPEN'
+  | 'LOCKED'
   | 'STATEMENT_REJECTED'
   | 'INVALID_PARAMETER'
   | 'QUERY_FAILED'

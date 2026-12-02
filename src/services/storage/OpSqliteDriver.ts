@@ -14,7 +14,29 @@ import type { FileProbe, SqliteConnection, SqliteDriver, SqliteQueryResult } fro
  * never passes an empty key (the adapter validates keys first) and sets
  * `failOnCreate: true` for every open of an existing database. The files live
  * in the app-private databases directory (op-sqlite default location).
+ *
+ * CONTAINMENT (DB-0, permanent): op-sqlite 19.0.5 aborts the process when a
+ * handle is garbage collected after it was used ("WorkerThread::shutdown()
+ * called from its own thread"). Every handle opened here is therefore pushed
+ * into a module-level array that is never cleared, closed or not. The driver
+ * never uses prepareStatement, reactiveExecute or executeBatch (a test scans
+ * for them). A handle is only ever closed by the caller when it ran no queued
+ * work; the workspace connection is never closed (see WorkspaceManager).
  */
+
+/** Every handle ever opened by this module. Never cleared, on purpose. */
+const retainedHandles: DB[] = [];
+
+/** How many handles are retained (diagnostics and tests). */
+export function retainedHandleCount(): number {
+  return retainedHandles.length;
+}
+
+function openRetained(options: Parameters<typeof open>[0]): DB {
+  const db = open(options);
+  retainedHandles.push(db);
+  return db;
+}
 
 function rowsOf(result: unknown): Record<string, DatabaseValue>[] {
   const rows = (result as { rows?: unknown })?.rows;
@@ -46,17 +68,17 @@ export class OpSqliteDriver implements SqliteDriver {
   }
 
   openExisting(name: string, rawKey: string): SqliteConnection {
-    return wrap(open({ name, encryptionKey: rawKey, failOnCreate: true }));
+    return wrap(openRetained({ name, encryptionKey: rawKey, failOnCreate: true }));
   }
 
   openNew(name: string, rawKey: string): SqliteConnection {
-    return wrap(open({ name, encryptionKey: rawKey }));
+    return wrap(openRetained({ name, encryptionKey: rawKey }));
   }
 
   async probeUnkeyed(name: string): Promise<FileProbe> {
     let db: DB;
     try {
-      db = open({ name, failOnCreate: true, readOnly: true });
+      db = openRetained({ name, failOnCreate: true, readOnly: true });
     } catch (error) {
       if (sqliteCodeOf(error) === SQLITE_CANTOPEN) {
         return 'absent';

@@ -249,11 +249,17 @@ export interface IntegrityReport {
   quickCheck: string;
 }
 
+function lockedError(): DatabaseError {
+  return new DatabaseError('LOCKED', 'The database is locked.');
+}
+
 export class SqlCipherDatabase implements LocalDatabase {
   readonly isConfigured = true;
 
   private conn: SqliteConnection | null = null;
   private opening: Promise<void> | null = null;
+  // Containment (DB-0): a locked database stays OPEN but refuses every call.
+  private locked = false;
   // Serialises statements and transactions on the single connection.
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -303,6 +309,32 @@ export class SqlCipherDatabase implements LocalDatabase {
     this.conn = conn;
   }
 
+  /** True while a connection is held (locked or not). */
+  isOpen(): boolean {
+    return this.conn !== null;
+  }
+
+  /**
+   * Refuses every new call from now on but does NOT close the connection
+   * (DB-0 containment: a workspace connection is never closed during the
+   * app's life). Work already queued finishes first; the returned promise
+   * resolves when the queue is drained.
+   */
+  async lock(): Promise<void> {
+    this.locked = true;
+    await this.enqueue(async () => undefined);
+  }
+
+  /** Allows calls again. The caller has re-checked access (gate and key) first. */
+  resume(): void {
+    this.locked = false;
+  }
+
+  /**
+   * Closes the connection. Only for a database that never ran workspace work
+   * (a failed unlock, a verification). The workspace connection is locked, not
+   * closed. The driver keeps the handle either way.
+   */
   async close(): Promise<void> {
     if (this.opening) {
       await this.opening.catch(() => undefined);
@@ -314,6 +346,9 @@ export class SqlCipherDatabase implements LocalDatabase {
   }
 
   execute(statement: string, params?: DatabaseValue[]): Promise<DatabaseResult> {
+    if (this.locked) {
+      return Promise.reject(lockedError());
+    }
     return this.enqueue(async () => {
       assertStatementAllowed(statement);
       return run(this.requireConn(), statement, params);
@@ -321,6 +356,9 @@ export class SqlCipherDatabase implements LocalDatabase {
   }
 
   transaction<T>(work: (tx: DatabaseTransaction) => Promise<T>): Promise<T> {
+    if (this.locked) {
+      return Promise.reject(lockedError());
+    }
     return this.enqueue(async () => {
       const conn = this.requireConn();
       await this.control(conn, 'BEGIN IMMEDIATE');
@@ -367,6 +405,9 @@ export class SqlCipherDatabase implements LocalDatabase {
    * `quick_check` must return 'ok'.
    */
   integrityCheck(): Promise<IntegrityReport> {
+    if (this.locked) {
+      return Promise.reject(lockedError());
+    }
     return this.enqueue(async () => {
       const conn = this.requireConn();
       const cipher = (await run(conn, 'PRAGMA cipher_integrity_check')).rows;
