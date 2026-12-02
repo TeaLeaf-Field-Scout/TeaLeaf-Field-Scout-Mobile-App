@@ -37,9 +37,14 @@ describe('the photo count is read through photoRequirementFor only', () => {
     const users = files.filter(f => /photoRequirementFor\(/.test(code(f.text))).map(f => f.file).sort();
     expect(users).toEqual([
       'src/app/config/photoPolicy.ts',
+      // Review Requests (Batch 8): the whole-set photo check, the room left for new photos, and the new-photo cap of a revision.
+      'src/features/corrections/components/RevisionPhotosSection.tsx',
+      'src/features/corrections/correctionRules.ts',
+      'src/features/corrections/reviseDraft.ts',
       'src/features/observations/camera/CameraRoute.tsx',
       'src/features/observations/camera/CapturedPhotosRoute.tsx',
       'src/features/observations/camera/cameraCaptureSink.ts',
+      'src/features/observations/camera/revisionPhotos.ts',
       'src/features/observations/screens/CaptureStepScreens.tsx',
       'src/features/observations/screens/details/detailsReviewText.ts',
       'src/features/tasks/assignmentRules.ts',

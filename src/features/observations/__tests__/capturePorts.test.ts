@@ -176,12 +176,23 @@ describe('production safety', () => {
     }
   });
 
+  test('Review Requests imports only the PURE Step 4 model from the capture folder: never the session store, the ports or the reducer', () => {
+    const files = sourceFiles(path.join(srcDir, 'features', 'corrections')).filter(file => !file.includes('__tests__'));
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      const imports = [...fs.readFileSync(file, 'utf8').matchAll(/from '([^']*observations\/capture\/[^']*)'/g)].map(match => match[1].split('/').pop());
+      for (const name of imports) expect(['stepDetails', 'stepDetailsCatalogue', 'stepDetailsSummary', 'stepDetailsValidation']).toContain(name);
+    }
+  });
+
   test('only the capture wizard screens import the foundation (F3.2): no History, Profile, Home, Tasks or navigation file does', () => {
     const importers = sourceFiles(srcDir).filter(file => {
       if (file.includes(`${path.join('observations', 'capture')}`)) return false;
       if (file.includes(`${path.join('observations', '__tests__')}`)) return false;
       // The device-GPS adapter and its bindings (F3.3-C) implement the port from outside the feature.
       if (file.includes(path.join('services', 'location'))) return false;
+      // Review Requests (Batch 8) edits a copy of the pure Step 4 data model; the next-but-one test pins what it may import from here.
+      if (file.includes(path.join('features', 'corrections'))) return false;
       return /observations\/capture|\.\.\/capture\//.test(fs.readFileSync(file, 'utf8'));
     });
     expect(importers.map(file => file.split(/[\\/]/).pop()).sort()).toEqual([
@@ -204,11 +215,14 @@ describe('production safety', () => {
       // The camera capture sink (Camera module, C6.1) delivers a captured photo into the session.
       'cameraCaptureSink.ts',
       'captureWizard.tsx',
+      // The words and lists of the Step 4 form (shared by the wizard and the Review Requests revision): the pure catalogue only.
+      'detailsFormModel.ts',
       // The Step 4 review text (Disease & Symptoms, phase 5) turns the pure validation and summary results into words.
       'detailsReviewText.ts',
       // The start-up orphan DRY RUN reads the session's photo uris to know which staged photos are referenced; it only reports.
       // The DEBUG-only persistence installer (DB-2 step 6) starts the draft autosave; index.js loads it under __DEV__ only (persistenceFlagRelease test).
       'installPersistence.ts',
+      'revisionPhotos.ts',
       'startupStagingScan.ts',
       // The Task completion photo set (Batch 7): a second instance of the capture reducer, kept with the camera module.
       'taskPhotos.ts',

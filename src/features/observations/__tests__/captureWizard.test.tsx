@@ -688,7 +688,7 @@ describe('capability states are honest', () => {
 
 describe('routes and scope', () => {
   test('no route was added: the four capture routes exist once, and the route count is the F2.5 total plus Complete task', () => {
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     for (const route of Object.values(ROUTES)) {
       expect(FLOW_ROUTE_NAMES.filter(name => name === route)).toHaveLength(1);
     }

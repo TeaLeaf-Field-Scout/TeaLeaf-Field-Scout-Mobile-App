@@ -77,7 +77,7 @@ afterEach(async () => {
 
 describe('the History route', () => {
   test('History added no route: only the 15 original, the 2 F2.5 routes and Complete task exist, and there is no ObservationHistory route', () => {
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     expect(FLOW_ROUTE_NAMES).toContain('History');
     expect(FLOW_ROUTE_NAMES).not.toContain('ObservationHistory' as never);
     // Still no routes for the screens that are not approved.
@@ -153,7 +153,7 @@ describe('the History route', () => {
     // route was added.
     expect(mapped).toEqual([
       'CaptureDetails', 'CaptureLocation', 'CapturePhotos', 'CaptureReview',
-      'ChangePassword', 'CompleteTask', 'DraftDetails', 'Drafts', 'HelpAbout', 'History', 'ObservationDetails', 'Profile',
+      'ChangePassword', 'CompleteTask', 'CorrectionDetails', 'DraftDetails', 'Drafts', 'HelpAbout', 'History', 'ObservationDetails', 'Profile', 'ReviewRequests', 'ReviseObservation',
       'ScopeSelect', 'Security', 'Settings', 'StorageNetworkHelp', 'SyncCenter', 'TaskDetails',
     ]);
   });

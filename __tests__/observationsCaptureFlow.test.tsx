@@ -279,7 +279,7 @@ describe('the six-step capture journey through the real navigator', () => {
   });
 
   test('no route was added, and the other tabs and screens are unaffected', async () => {
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     const r = await renderApp();
     await press(r, 'tab-capture');
     await press(r, 'capture-start');

@@ -191,7 +191,7 @@ const stagedFiles = () => [...files.keys()].filter(p => p.startsWith(STAGING_DIR
 
 describe('registration', () => {
   test('Camera is registered in the root stack OUTSIDE the placeholder registry (the flow-route list does not contain it)', () => {
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     expect(FLOW_ROUTE_NAMES as readonly string[]).not.toContain('Camera');
     const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'navigation', 'RootNavigator.tsx'), 'utf8');
     expect(source).toMatch(/<Stack\.Screen name="Camera" component=\{CameraRouteScreen\}/);
@@ -199,7 +199,7 @@ describe('registration', () => {
     expect(source).toMatch(/FLOW_ROUTE_NAMES\.map/);
   });
 
-  test('exactly THREE source files open the camera: the Photos step entry, the captured photos review (both Specialized) and a Task completion (Normal)', () => {
+  test('exactly FOUR source files open the camera: the Photos step entry, the captured photos review (both Specialized), a Task completion and a Review Requests revision (both Normal)', () => {
     const srcRoot = path.join(__dirname, '..', 'src');
     const offenders: string[] = [];
     const walk = (dir: string) => {
@@ -215,7 +215,9 @@ describe('registration', () => {
       }
     };
     walk(srcRoot);
-    expect(offenders.sort()).toEqual(['CaptureStepScreens.tsx', 'CapturedPhotosRoute.tsx', 'TaskPhotosSection.tsx']);
+    expect(offenders.sort()).toEqual(['CaptureStepScreens.tsx', 'CapturedPhotosRoute.tsx', 'RevisionPhotosSection.tsx', 'TaskPhotosSection.tsx']);
+    // A revision takes photos in Normal capture, into its own photo set (Batch 8).
+    expect(fs.readFileSync(path.join(srcRoot, 'features', 'corrections', 'components', 'RevisionPhotosSection.tsx'), 'utf8')).toMatch(/navigation\.navigate\('Camera', \{ mode: 'normal', forRevision: true,/);
     // A Task takes photos in Normal capture, into its own photo set (contract 3.4, 4.23).
     expect(fs.readFileSync(path.join(srcRoot, 'features', 'tasks', 'completion', 'TaskPhotosSection.tsx'), 'utf8')).toMatch(/navigation\.navigate\('Camera', \{ mode: 'normal', forTask: true,/);
     const photosStep = fs.readFileSync(path.join(srcRoot, 'features', 'observations', 'screens', 'CaptureStepScreens.tsx'), 'utf8');

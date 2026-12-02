@@ -5,6 +5,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { photoRequirementFor } from '../../../app/config/photoPolicy';
 import type { RootStackParamList } from '../../../navigation/types';
 import { useCaptureState } from '../capture/useCaptureSession';
+import { revisionPhotoCap, revisionPhotoTarget, useRevisionPhotos } from './revisionPhotos';
 import { taskPhotoCap, taskPhotoTarget, useTaskPhotos } from './taskPhotos';
 import { CameraScreen } from './CameraScreen';
 import { useCameraCapture } from './useCameraCapture';
@@ -33,9 +34,12 @@ export function CameraRouteScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'Camera'>>();
   const focused = useIsFocused();
   const forTask = route.params?.forTask === true;
+  // The photos of a Review Requests revision (Batch 8): a third holder, like the Task's. The worker reviews them on the revise screen below.
+  const forRevision = route.params?.forRevision === true;
   const observation = useCaptureState();
   const taskPhotos = useTaskPhotos();
-  const capture = forTask ? taskPhotos : observation;
+  const revisionPhotos = useRevisionPhotos();
+  const capture = forRevision ? revisionPhotos : forTask ? taskPhotos : observation;
   const photos = capture.kind === 'active' ? capture.session.photos.items : [];
   const photoCount = photos.length;
   // Only the NEWEST photo's URI is handed to the screen (one small thumbnail), never the whole list.
@@ -59,25 +63,25 @@ export function CameraRouteScreen() {
   // A retake returns to the review it came from; a normal capture leaves the camera open.
   const { onCapture, aspectMismatch } = useCameraCapture({
     screenFocused: focused,
-    onDelivered: retaking ? goBack : undefined,
+    onDelivered: retaking || forRevision ? goBack : undefined,
     retakePhotoId: route.params?.retakePhotoId,
-    target: forTask ? taskPhotoTarget : undefined,
+    target: forRevision ? revisionPhotoTarget : forTask ? taskPhotoTarget : undefined,
   });
 
   return (
     <CameraScreen
       mode={route.params?.mode ?? 'normal'}
       photoCount={photoCount}
-      maxPhotos={forTask ? taskPhotoCap() : photoRequirementFor().max}
+      maxPhotos={forRevision ? revisionPhotoCap() : forTask ? taskPhotoCap() : photoRequirementFor().max}
       retaking={retaking}
       screenFocused={focused}
       onBack={goBack}
       onCapture={onCapture}
       aspectMismatch={aspectMismatch}
       // A Task's photos are reviewed on its completion form, which is the screen underneath.
-      onPreview={forTask ? goBack : openPreview}
+      onPreview={forTask || forRevision ? goBack : openPreview}
       lastPhotoUri={lastPhotoUri}
-      onOpenPhotos={retaking ? undefined : forTask ? goBack : openPreview}
+      onOpenPhotos={retaking ? undefined : forTask || forRevision ? goBack : openPreview}
     />
   );
 }

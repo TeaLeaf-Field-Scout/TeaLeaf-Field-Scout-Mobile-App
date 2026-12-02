@@ -9,13 +9,12 @@ import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { HomeEmptyState } from '../../home/components/HomeEmptyState';
 import { getCapturePorts } from '../capture/ports';
 import { emptyDetails, AFFECTED_AREA_INPUT_MAX_LENGTH, NOTES_MAX_LENGTH, OTHER_CODE, OTHER_DESCRIPTION_MAX_LENGTH } from '../capture/stepDetails';
-import { getCatalogues, isCatalogueAvailable } from '../capture/stepDetailsCatalogue';
 import type { DetailsPatch } from '../capture/stepDetails';
 import { summarizeCaptureContext, summarizeDetails } from '../capture/stepDetailsSummary';
 import { validateDetails } from '../capture/stepDetailsValidation';
-import type { Catalogue } from '../capture/stepDetailsCatalogue';
 import { DetailsForm } from './details/DetailsForm';
-import type { DetailsBlurField, DetailsFormCatalogue, DetailsFormText } from './details/DetailsForm';
+import { buildDetailsFormText, buildFormCatalogues } from './details/detailsFormModel';
+import type { DetailsBlurField } from './details/DetailsForm';
 import { captureItems, inlineErrors, itemsToFix, noticeItems, photoCounterText, summaryItems } from './details/detailsReviewText';
 import type { Translate } from './details/detailsReviewText';
 import { SummaryCard, ValidationResultView } from './details/DetailsReviewViews';
@@ -194,8 +193,6 @@ export function CaptureDetailsScreen() {
   const { t } = useTranslation();
   const state = useCaptureState();
   const details = state.kind === 'active' ? state.session.details : emptyDetails();
-  const catalogues = getCatalogues();
-
   // Messages: calculated from the entries every time, never stored. Required-field messages show only after Edit from the
   // Validation view (the route param); the messages of the text fields show once the field has been left. Both are temporary
   // screen state: which fields were left. Continue is never blocked.
@@ -203,47 +200,13 @@ export function CaptureDetailsScreen() {
   const [left, setLeft] = useState<Partial<Record<DetailsBlurField, boolean>>>({});
   const errors = inlineErrors(toTranslate(t), validateDetails(details), field => showRequired || left[field as DetailsBlurField] === true);
 
-  const asForm = (catalogue: Catalogue): DetailsFormCatalogue => ({
-    available: isCatalogueAvailable(catalogue),
-    options: catalogue.entries.map(entry => ({ code: entry.code, label: t(entry.labelKey) })),
-  });
-  const text: DetailsFormText = {
-    requiredLabel: t('auth.common.required'),
-    select: t('details.select'),
-    suspectedIssue: t('details.fields.suspectedIssue'),
-    suspectedIssueOther: t('details.fields.suspectedIssueOther'),
-    severity: t('details.fields.severity'),
-    symptoms: t('details.fields.symptoms'),
-    symptomsUnavailableTitle: t('details.symptomsUnavailableTitle'),
-    symptomsUnavailableBody: t('details.symptomsUnavailableBody'),
-    leafSurface: t('details.fields.leafSurface'),
-    spreadPattern: t('details.fields.spreadPattern'),
-    lesionColour: t('details.fields.lesionColour'),
-    lesionColourOther: t('details.fields.lesionColourOther'),
-    affectedArea: t('details.fields.affectedArea'),
-    notes: t('details.fields.notes'),
-    provisionalNote: t('details.provisionalNote'),
-    moreDetails: t('details.moreDetails'),
-    pickerConfirm: t('details.picker.confirm'),
-    pickerCancel: t('details.picker.cancel'),
-    pickerClose: t('details.picker.close'),
-    pickerEmpty: t('details.picker.empty'),
-    pickerClear: t('details.picker.clear'),
-    characterCount: (current, max) => t('details.characterCount', { current, max }),
-  };
+  const text = buildDetailsFormText(toTranslate(t));
 
   return (
     <CaptureWizardLayout step="details" nextLabel={t('details.continue')}>
       <DetailsForm
         values={details}
-        catalogues={{
-          suspectedIssue: asForm(catalogues.suspectedIssue),
-          severity: asForm(catalogues.severity),
-          symptoms: asForm(catalogues.symptoms),
-          leafSurface: asForm(catalogues.leafSurface),
-          spreadPattern: asForm(catalogues.spreadPattern),
-          lesionColour: asForm(catalogues.lesionColour),
-        }}
+        catalogues={buildFormCatalogues(toTranslate(t))}
         otherCode={OTHER_CODE}
         limits={{
           otherDescription: OTHER_DESCRIPTION_MAX_LENGTH,

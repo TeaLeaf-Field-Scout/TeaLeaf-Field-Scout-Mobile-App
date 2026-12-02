@@ -132,7 +132,7 @@ describe('the developer panel in development', () => {
     const r = await renderScreen();
     await choose(r, 'loaded');
     expect(mockNavigate).not.toHaveBeenCalled();
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18); // 15 original + 2 approved in F2.5 + Complete task, none for the preview
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8) // 15 original + 2 approved in F2.5 + Complete task, none for the preview
     expect(FLOW_ROUTE_NAMES).not.toContain('ObservationPreview' as never);
     expect(src('navigation', 'routes.ts')).not.toMatch(/Preview/);
     expect(src('navigation', 'types.ts')).not.toMatch(/Preview/);

@@ -106,6 +106,11 @@ export interface DetailsFormProps {
   errors?: DetailsErrorMessages;
   /** Called when a text field is left, so the screen can decide when its message should appear. */
   onFieldBlur?: (field: DetailsBlurField) => void;
+  /**
+   * OPTIONAL (Batch 8, Review Requests): show ONLY these fields, all inline (no "More details" fold, no provisional note). The fields
+   * left out are not drawn at all; the screen shows them read-only itself. Left out, the form is exactly what the capture wizard shows.
+   */
+  fields?: readonly (keyof DetailsFormValues)[];
   testID?: string;
 }
 
@@ -117,7 +122,7 @@ const labelOf = (options: readonly PickerOption[], code: string | null): string 
   return options.find(option => option.code === code)?.label ?? code;
 };
 
-export function DetailsForm({ values, catalogues, otherCode, limits, text, onChange, errors, onFieldBlur, testID = 'details-form' }: DetailsFormProps) {
+export function DetailsForm({ values, catalogues, otherCode, limits, text, onChange, errors, onFieldBlur, fields, testID = 'details-form' }: DetailsFormProps) {
   // Local state is only which picker is shown. The field is kept while the sheet closes, so it does not empty out mid-animation.
   const [picker, setPicker] = useState<{ field: DetailsPickerField; open: boolean } | null>(null);
   const openField = picker?.open ? picker.field : null;
@@ -145,11 +150,12 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
     Boolean(errors?.lesionColourOther || errors?.affectedAreaInput) ||
     (values.lesionColour === otherCode && values.lesionColourOther.trim() === '');
   const count = (value: string, max: number) => (value.length > 0 ? text.characterCount(value.length, max) : undefined);
+  const shown = (field: keyof DetailsFormValues) => fields === undefined || fields.includes(field);
 
   return (
     <View testID={testID} style={styles.form}>
-      {select('suspectedIssue')}
-      {values.suspectedIssue === otherCode ? (
+      {shown('suspectedIssue') ? select('suspectedIssue') : null}
+      {shown('suspectedIssueOther') && values.suspectedIssue === otherCode ? (
         <TextField
           testID={`${testID}-suspectedIssueOther`}
           label={text.suspectedIssueOther}
@@ -164,19 +170,22 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
         />
       ) : null}
 
-      <ChoiceChipGroup
-        testID={`${testID}-severity`}
-        label={text.severity}
-        required
-        requiredLabel={text.requiredLabel}
-        error={errors?.severity}
-        layout="equal"
-        options={catalogues.severity.options.map(option => ({ value: option.code, label: option.label }))}
-        value={values.severity ?? undefined}
-        onValueChange={code => onChange({ severity: code })}
-      />
+      {shown('severity') ? (
+        <ChoiceChipGroup
+          testID={`${testID}-severity`}
+          label={text.severity}
+          required
+          requiredLabel={text.requiredLabel}
+          error={errors?.severity}
+          layout="equal"
+          options={catalogues.severity.options.map(option => ({ value: option.code, label: option.label }))}
+          value={values.severity ?? undefined}
+          onValueChange={code => onChange({ severity: code })}
+        />
+      ) : null}
 
-      <CollapsibleDetails testID={`${testID}-more`} label={text.moreDetails} errorOpen={needsAttention}>
+      <MoreFold subset={fields !== undefined} testID={`${testID}-more`} label={text.moreDetails} errorOpen={needsAttention}>
+      {shown('symptoms') ? (
       <View testID={`${testID}-symptoms`} style={styles.group}>
         <AppText variant="labelField" accessibilityRole="header">
           {text.symptoms}
@@ -207,11 +216,12 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
           />
         )}
       </View>
+      ) : null}
 
-      {select('leafSurface')}
-      {select('spreadPattern')}
-      {select('lesionColour')}
-      {values.lesionColour === otherCode ? (
+      {shown('leafSurface') ? select('leafSurface') : null}
+      {shown('spreadPattern') ? select('spreadPattern') : null}
+      {shown('lesionColour') ? select('lesionColour') : null}
+      {shown('lesionColourOther') && values.lesionColour === otherCode ? (
         <TextField
           testID={`${testID}-lesionColourOther`}
           label={text.lesionColourOther}
@@ -226,6 +236,7 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
         />
       ) : null}
 
+      {shown('affectedAreaInput') ? (
       <TextField
         testID={`${testID}-affectedArea`}
         label={text.affectedArea}
@@ -237,7 +248,9 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
         onBlur={() => onFieldBlur?.('affectedAreaInput')}
         error={errors?.affectedAreaInput}
       />
+      ) : null}
 
+      {shown('notes') ? (
       <TextField
         testID={`${testID}-notes`}
         label={text.notes}
@@ -247,11 +260,14 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
         helper={count(values.notes, limits.notes)}
         onChangeText={next => onChange({ notes: next })}
       />
+      ) : null}
 
+      {fields === undefined ? (
       <AppText testID={`${testID}-provisional`} variant="bodySmall" color="secondary">
         {text.provisionalNote}
       </AppText>
-      </CollapsibleDetails>
+      ) : null}
+      </MoreFold>
 
       <OptionPickerSheet
         testID={`${testID}-picker`}
@@ -283,6 +299,11 @@ export function DetailsForm({ values, catalogues, otherCode, limits, text, onCha
       />
     </View>
   );
+}
+
+/** The "More details" fold of the wizard; with a field subset (Review Requests) its content is simply shown. */
+function MoreFold({ subset, children, ...fold }: { subset: boolean; children: React.ReactNode; testID: string; label: string; errorOpen: boolean }) {
+  return subset ? <View style={styles.form}>{children}</View> : <CollapsibleDetails {...fold}>{children}</CollapsibleDetails>;
 }
 
 const styles = StyleSheet.create({
