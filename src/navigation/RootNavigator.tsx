@@ -9,6 +9,9 @@ import {
   CapturePhotosScreen,
   CaptureReviewScreen,
 } from '../features/observations/screens/CaptureStepScreens';
+import { CorrectionDetailsScreen } from '../features/corrections/screens/CorrectionDetailsScreen';
+import { ReviseObservationScreen } from '../features/corrections/screens/ReviseObservationScreen';
+import { ReviewRequestsScreen } from '../features/corrections/screens/ReviewRequestsScreen';
 import { DraftDetailsScreen } from '../features/drafts/screens/DraftDetailsScreen';
 import { DraftsScreen } from '../features/drafts/screens/DraftsScreen';
 import { ObservationDetailsScreen } from '../features/observations/screens/ObservationDetailsScreen';
@@ -40,6 +43,9 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
  * Center and Observation details are honest "not available in this version" screens (nothing is invented or simulated).
  */
 const BUILT_SCREENS: Partial<Record<FlowRouteName, React.ComponentType>> = {
+  ReviewRequests: ReviewRequestsScreen,
+  CorrectionDetails: CorrectionDetailsScreen,
+  ReviseObservation: ReviseObservationScreen,
   TaskDetails: TaskDetailsScreen,
   CompleteTask: CompleteTaskScreen,
   Profile: ProfileScreen,

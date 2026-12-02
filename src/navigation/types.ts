@@ -46,7 +46,8 @@ export type RootStackParamList = {
    * `mode` defaults to Normal; `retakePhotoId` is an opaque id that only marks a retake.
    */
   /** `forTask`: the photos belong to the Task completion in progress, not to the observation. */
-  Camera: { mode?: CaptureMode; retakePhotoId?: string; forTask?: boolean } | undefined;
+  /** `forRevision`: the photos belong to the Review Requests revision in progress (Batch 8), not to the observation or a Task. */
+  Camera: { mode?: CaptureMode; retakePhotoId?: string; forTask?: boolean; forRevision?: boolean } | undefined;
 
   /**
    * The "Captured photos (n)" review screen (Camera module, phase C6.7): the photos of the observation in progress,
@@ -65,6 +66,11 @@ export type RootStackParamList = {
   /** History (reached from More). */
   History: undefined;
   ObservationDetails: { observationId: string };
+
+  /** Review Requests (Batch 8), reached from More: the list, one request, and the revision of its observation. */
+  ReviewRequests: undefined;
+  CorrectionDetails: { correctionId: string };
+  ReviseObservation: { correctionId: string };
 
   /** A task opened from My Tasks. */
   TaskDetails: { taskId: string };

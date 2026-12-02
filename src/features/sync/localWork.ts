@@ -4,6 +4,9 @@ import type { Submission, SubmissionPhoto } from '../../services/sync/submission
 import { useAuthStore } from '../auth/authStore';
 import { discardTaskDraft, hasTaskEntries, useTaskDraft } from '../tasks/completion/taskDraft';
 import { useTaskPhotos } from '../observations/camera/taskPhotos';
+import { useRevisionPhotos } from '../observations/camera/revisionPhotos';
+import { discardRevision } from '../corrections/revisionSession';
+import { hasReviseDraft, useReviseDraft } from '../corrections/reviseDraft';
 
 /**
  * Work that exists only on this phone, only in memory: Task entries and the submission queue. It belongs to the signed-in
@@ -23,13 +26,16 @@ export function useHasUnsentWork(): boolean {
   const items = useSubmissions();
   useTaskDraft();
   useTaskPhotos();
-  return hasTaskEntries() || hasUnsent(items);
+  useReviseDraft();
+  useRevisionPhotos();
+  return hasTaskEntries() || hasReviseDraft() || hasUnsent(items);
 }
 
 export function discardLocalWork(): void {
   const store = getSubmissionStore();
   const photos = queuedPhotos(store.list());
   discardTaskDraft();
+  discardRevision();
   store.clear();
   if (photos.length > 0) {
     cleanupSessionPhotos(photos).catch(() => undefined);

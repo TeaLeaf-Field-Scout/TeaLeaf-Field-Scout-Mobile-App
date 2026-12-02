@@ -415,6 +415,8 @@ describe('Design Kit stays out of production code', () => {
       'AuthDebugPanel.tsx',
       'AuthDebugPreview.tsx',
       'ButtonsSection.tsx',
+      // Batch 8: the debug-only controls for the Review Requests device checks (they drive the labelled fake service).
+      'CorrectionsDevEntry.tsx',
       // DB-1: the debug-only local database check (synthetic references, debug gate, synthetic migrations).
       'DbDevEntry.tsx',
       'DesignKitEntry.tsx',

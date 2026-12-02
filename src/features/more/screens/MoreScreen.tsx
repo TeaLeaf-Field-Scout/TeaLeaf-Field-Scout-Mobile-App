@@ -20,6 +20,11 @@ const DbDevEntry = __DEV__
   ? (require('../../../dev/db/DbDevEntry') as typeof import('../../../dev/db/DbDevEntry')).DbDevEntry
   : null;
 
+/** Debug-only controls for the Review Requests device checks (Batch 8): they drive the labelled fake service. Same guard as the Design Kit. */
+const CorrectionsDevEntry = __DEV__
+  ? (require('../../../dev/corrections/CorrectionsDevEntry') as typeof import('../../../dev/corrections/CorrectionsDevEntry')).CorrectionsDevEntry
+  : null;
+
 /**
  * More: the secondary areas (requirements section 5.1) as navigation rows.
  * Language is chosen in Settings (and from the Home app bar), so it is not
@@ -33,6 +38,7 @@ export function MoreScreen() {
     <AppScreen title={t('tabs.more')}>
       <NavRow testID="more-history" title={t('routes.history')} onPress={() => navigation.navigate('History')} />
       <NavRow testID="more-drafts" title={t('routes.drafts')} onPress={() => navigation.navigate('Drafts')} />
+      <NavRow testID="more-review-requests" title={t('routes.reviewRequests')} onPress={() => navigation.navigate('ReviewRequests')} />
       <NavRow testID="more-sync" title={t('routes.syncCenter')} onPress={() => navigation.navigate('SyncCenter')} />
       <NavRow testID="more-scope" title={t('routes.scopeSelect')} onPress={() => navigation.navigate('ScopeSelect')} />
       <NavRow testID="more-profile" title={t('routes.profile')} onPress={() => navigation.navigate('Profile')} />
@@ -42,6 +48,7 @@ export function MoreScreen() {
 
       {DesignKitEntry ? <DesignKitEntry /> : null}
       {DbDevEntry ? <DbDevEntry /> : null}
+      {CorrectionsDevEntry ? <CorrectionsDevEntry /> : null}
     </AppScreen>
   );
 }

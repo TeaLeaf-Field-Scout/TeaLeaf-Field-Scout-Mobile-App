@@ -119,7 +119,12 @@ function PhoneQueue({ items }: { items: readonly Submission[] }) {
             key={item.localId}
             testID={`sync-phone-row-${index}`}
             title={item.title}
-            subtitle={t('sync.version', { version: latest.version })}
+            subtitle={
+              // A revision that answers a review request is a REVISION SUBMITTED, never verified or approved (contract 8.20).
+              (latest.payload as { correctionId?: string } | null)?.correctionId
+                ? `${t('sync.version', { version: latest.version })} · ${t('corrections.status.submitted')}`
+                : t('sync.version', { version: latest.version })
+            }
             status={<StatusBadge tone="neutral" icon="help-circle" label={state} accessibilityLabel={`${t('sync.stateLabel')}: ${state}`} />}
           />
         );

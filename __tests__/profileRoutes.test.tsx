@@ -83,10 +83,10 @@ afterEach(async () => {
 });
 
 describe('route registration', () => {
-  test('exactly ChangePassword, StorageNetworkHelp and CompleteTask were added to the 15 original routes, and nothing else', () => {
+  test('exactly ChangePassword, StorageNetworkHelp, CompleteTask and the three Review Requests routes were added to the 15 original routes, and nothing else', () => {
     const added = FLOW_ROUTE_NAMES.filter(name => !ORIGINAL_ROUTES.includes(name));
-    expect(added.sort()).toEqual(['ChangePassword', 'CompleteTask', 'StorageNetworkHelp']);
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(added.sort()).toEqual(['ChangePassword', 'CompleteTask', 'CorrectionDetails', 'ReviewRequests', 'ReviseObservation', 'StorageNetworkHelp']);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     for (const original of ORIGINAL_ROUTES) expect(FLOW_ROUTE_NAMES).toContain(original as never);
   });
 
@@ -107,7 +107,7 @@ describe('route registration', () => {
     const keys = [...built.matchAll(/^\s*(\w+):/gm)].map(m => m[1]).sort();
     expect(keys).toEqual([
       'CaptureDetails', 'CaptureLocation', 'CapturePhotos', 'CaptureReview',
-      'ChangePassword', 'CompleteTask', 'DraftDetails', 'Drafts', 'HelpAbout', 'History', 'ObservationDetails', 'Profile',
+      'ChangePassword', 'CompleteTask', 'CorrectionDetails', 'DraftDetails', 'Drafts', 'HelpAbout', 'History', 'ObservationDetails', 'Profile', 'ReviewRequests', 'ReviseObservation',
       'ScopeSelect', 'Security', 'Settings', 'StorageNetworkHelp', 'SyncCenter', 'TaskDetails',
     ]);
     expect(keys).toContain('Settings');

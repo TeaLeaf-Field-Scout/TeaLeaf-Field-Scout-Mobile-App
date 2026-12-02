@@ -204,7 +204,7 @@ describe('navigation structure', () => {
     const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'navigation', 'RootNavigator.tsx'), 'utf8');
     expect(source).toMatch(/FLOW_ROUTE_NAMES\.map/);
     // The 15 original flow routes, the two approved in F2.5 (ChangePassword and StorageNetworkHelp) and CompleteTask.
-    expect(FLOW_ROUTE_NAMES).toHaveLength(18);
+    expect(FLOW_ROUTE_NAMES).toHaveLength(21); // 18 + the three Review Requests routes (Batch 8)
     for (const name of FLOW_ROUTE_NAMES) {
       expect(FLOW_ROUTES[name]).toMatch(/^routes\./);
     }
