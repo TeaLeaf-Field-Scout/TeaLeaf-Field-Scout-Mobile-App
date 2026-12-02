@@ -43,7 +43,10 @@
     "helpAbout": "Help & about",
     "changePassword": "Change password",
     "storageNetworkHelp": "Storage & network help",
-    "completeTask": "Complete task"
+    "completeTask": "Complete task",
+    "reviewRequests": "Review Requests",
+    "correctionDetails": "Review request",
+    "reviseObservation": "Revise observation"
   },
   "home": {
     "newObservation": "New observation",
@@ -1085,5 +1088,95 @@
     "buildType": "Build type",
     "buildDevelopment": "Development build",
     "buildRelease": "Release build"
+  },
+  "corrections": {
+    "sampleData": "Sample data — Not from the Review service",
+    "loading": "Loading review requests…",
+    "unavailableTitle": "No review requests available yet",
+    "unavailableBody": "Review requests will appear here when the Review service is connected.",
+    "emptyTitle": "No review requests",
+    "emptyBody": "When a reviewer asks for a correction, it appears here.",
+    "errorTitle": "Review requests could not be loaded",
+    "errorBody": "Something went wrong. Please try again.",
+    "retry": "Try again",
+    "status": {
+      "requested": "Correction Requested",
+      "submitted": "Revision Submitted",
+      "applied": "A reviewer is checking it.",
+      "withdrawn": "Request withdrawn",
+      "superseded": "Request replaced"
+    },
+    "helper": "Correction needed. Open the request.",
+    "listMeta": "{{id}} · Revision {{revision}}",
+    "openRequest": "Open review request {{id}}",
+    "itemsLine": "Asked for: {{items}}",
+    "details": {
+      "notFoundTitle": "Review request not found",
+      "notFoundBody": "This request is no longer available. Go back to the list.",
+      "requestId": "Request",
+      "revision": "Revision to correct",
+      "version": "Request version",
+      "items": "What the reviewer asked for",
+      "noItems": "No item was selected. Follow the message below.",
+      "message": "Message from the reviewer",
+      "revise": "Revise observation",
+      "continue": "Continue revision",
+      "answeredSubmitted": "Revision {{version}} is saved on this phone. It has not been approved, and this version of the app cannot send it yet.",
+      "answeredApplied": "Revision {{version}} was applied."
+    },
+    "division": {
+      "title": "Division cannot be changed here",
+      "body": "The Division is set by a Supervisor or Administrator."
+    },
+    "revise": {
+      "memoryOnlyTitle": "Not saved if the app closes",
+      "memoryOnlyBody": "This revision is kept only while the app is open. Closing the app or signing out deletes it.",
+      "noDraftTitle": "No revision in progress",
+      "noDraftBody": "Open the review request and choose Revise observation.",
+      "toRequest": "Back to the request",
+      "division": "Division",
+      "readOnly": "Read only",
+      "editTitle": "What you can change",
+      "submittedValues": "Submitted values (not part of this request)",
+      "changesTitle": "Your changes",
+      "noChanges": "No values changed. You can still submit the observation as it is.",
+      "changedFields": "Changed: {{fields}}",
+      "submit": "Submit Corrected Observation",
+      "divisionOnlyHint": "Nothing in this request can be corrected from this phone. The Division is set by a Supervisor or Administrator.",
+      "fixTitle": "Fix before submitting",
+      "errors": {
+        "unavailable": "This version of the app cannot keep a revision.",
+        "error": "The request could not be checked. Try again.",
+        "refused": "This revision does not follow the one already saved for this observation. Go back to the request."
+      }
+    },
+    "stale": {
+      "withdrawnTitle": "This request was withdrawn",
+      "withdrawnBody": "Your changes and photos are kept on this phone, but they cannot be submitted for this request.",
+      "supersededTitle": "This request changed",
+      "supersededBody": "The reviewer changed the request. Your changes and photos are kept. Read the updated request, then submit again.",
+      "closedTitle": "This request is closed",
+      "closedBody": "Your changes and photos are kept on this phone, but nothing more can be submitted for this request.",
+      "update": "Use the updated request"
+    },
+    "photos": {
+      "title": "Photos",
+      "originalNote": "The original photos stay on the server. They are not shown on this phone and this revision never deletes them.",
+      "namedHint": "Only the photos the reviewer named can be replaced.",
+      "originalLabel": "Original photo {{number}}",
+      "addedLabel": "New photo {{number}}",
+      "flagged": "The reviewer asked for a clearer photo of this one.",
+      "replace": "Replace this photo",
+      "replacedBy": "Replaced by a new photo",
+      "retake": "Retake",
+      "undo": "Keep the original instead",
+      "remove": "Leave out of this revision",
+      "removed": "Left out of this revision",
+      "keep": "Keep this photo",
+      "removeNew": "Remove",
+      "add": "Add a photo",
+      "removeOriginalBody": "Leave this photo out of the new revision? The original stays on record.",
+      "removeNewBody": "Remove this new photo? The photo file is deleted from this phone."
+    }
   }
 }
