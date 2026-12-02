@@ -1,6 +1,8 @@
 import { DatabaseError, sqliteCodeOf } from '../storage/databaseErrors';
 import type { DatabaseErrorCode } from '../storage/databaseErrors';
 import { DatabaseKey, generateDatabaseKey } from '../storage/databaseKey';
+import { PRODUCTION_MIGRATIONS, runMigrations } from '../storage/migrations';
+import type { Migration } from '../storage/migrations';
 import type { RandomFill } from '../storage/databaseKey';
 import type { LocalDatabase } from '../storage/LocalDatabase';
 import {
@@ -10,7 +12,7 @@ import {
 } from '../storage/SqlCipherDatabase';
 import type { SqliteDriver } from '../storage/sqliteDriver';
 import { identityMatches, readDbIdentity, writeDbIdentity } from './dbIdentity';
-import { DenyAllGate } from './ports';
+import { DenyAllGate, RegistryUnavailableError } from './ports';
 import type {
   KeyStore,
   OfflineAccessGate,
@@ -84,7 +86,13 @@ export type FailureReason =
   | 'CREATION_FAILED'
   | 'DATABASE_ERROR'
   | 'NOT_ELIGIBLE'
-  | 'GENERATION_LIMIT';
+  | 'GENERATION_LIMIT'
+  /** The database is newer than this app: nothing was changed and it is not used. */
+  | 'DATABASE_NEWER'
+  /** A migration failed and was rolled back; the workspace is left as it was. */
+  | 'MIGRATION_FAILED'
+  /** The persistent registry is unreadable, newer than this app, or cannot be written. Never read as "no workspaces". */
+  | 'REGISTRY_UNAVAILABLE';
 
 export interface Failure {
   ok: false;
@@ -126,6 +134,8 @@ export interface WorkspaceManagerDeps {
   gate?: OfflineAccessGate;
   now?: () => number;
   randomFill?: RandomFill;
+  /** Defaults to PRODUCTION_MIGRATIONS (empty until a phase creates its first table). */
+  migrations?: readonly Migration[];
 }
 
 const MAX_GENERATION = 9999;
@@ -173,8 +183,15 @@ export class WorkspaceManager {
   private readonly gate: OfflineAccessGate;
   private readonly now: () => number;
   private readonly randomFill?: RandomFill;
+  private readonly migrations: readonly Migration[];
 
-  private active: (ActiveWorkspace & { release: () => void }) | null = null;
+  private active: (ActiveWorkspace & { release: () => void; handle: SqlCipherDatabase }) | null = null;
+  /**
+   * Containment (DB-0): a workspace connection is opened once per process and
+   * NEVER closed. Locking refuses use; the connection stays here and is reused
+   * when the same workspace is unlocked again.
+   */
+  private readonly opened = new Map<string, SqlCipherDatabase>();
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(deps: WorkspaceManagerDeps) {
@@ -184,12 +201,13 @@ export class WorkspaceManager {
     this.gate = deps.gate ?? new DenyAllGate();
     this.now = deps.now ?? (() => Date.now());
     this.randomFill = deps.randomFill;
+    this.migrations = deps.migrations ?? PRODUCTION_MIGRATIONS;
   }
 
   // ---- public API (each call runs one at a time) ---------------------------
 
   /** Technical registry view. Contains no references and no company information. */
-  listWorkspaces(): WorkspaceRecord[] {
+  listWorkspaces(): Promise<WorkspaceRecord[]> {
     return this.registry.list();
   }
 
@@ -203,12 +221,12 @@ export class WorkspaceManager {
 
   async createWorkspace(refs: WorkspaceRefs): Promise<CreateResult> {
     assertValidRefs(refs);
-    return this.run(() => this.doCreate(refs));
+    return this.guarded(() => this.doCreate(refs));
   }
 
   async unlock(refs: WorkspaceRefs): Promise<UnlockResult> {
     assertValidRefs(refs);
-    return this.run(() => this.doUnlock(refs));
+    return this.guarded(() => this.doUnlock(refs));
   }
 
   lock(): Promise<void> {
@@ -217,10 +235,20 @@ export class WorkspaceManager {
 
   async startNewGeneration(refs: WorkspaceRefs): Promise<NewGenerationResult> {
     assertValidRefs(refs);
-    return this.run(() => this.doNewGeneration(refs));
+    return this.guarded(() => this.doNewGeneration(refs));
   }
 
   // ---- internals ----------------------------------------------------------
+
+  /** Runs one operation; an unusable registry becomes a result, never a replacement workspace. */
+  private guarded<T extends { ok: boolean }>(task: () => Promise<T>): Promise<T | Failure> {
+    return this.run(task).catch(error => {
+      if (error instanceof RegistryUnavailableError) {
+        return { ok: false, reason: 'REGISTRY_UNAVAILABLE' } as Failure;
+      }
+      throw error;
+    });
+  }
 
   private run<T>(task: () => Promise<T>): Promise<T> {
     const next = this.queue.then(task, task);
@@ -228,9 +256,9 @@ export class WorkspaceManager {
     return next;
   }
 
-  private latest(workspaceId: WorkspaceId): WorkspaceRecord | undefined {
+  private async latest(workspaceId: WorkspaceId): Promise<WorkspaceRecord | undefined> {
     let best: WorkspaceRecord | undefined;
-    for (const record of this.registry.list()) {
+    for (const record of await this.registry.list()) {
       if (record.workspaceId === workspaceId && (!best || record.generation > best.generation)) {
         best = record;
       }
@@ -238,8 +266,8 @@ export class WorkspaceManager {
     return best;
   }
 
-  private setState(record: WorkspaceRecord, state: WorkspaceState, extra: Partial<WorkspaceRecord> = {}) {
-    this.registry.put({ ...record, ...extra, state });
+  private async setState(record: WorkspaceRecord, state: WorkspaceState, extra: Partial<WorkspaceRecord> = {}): Promise<void> {
+    await this.registry.put({ ...record, ...extra, state });
   }
 
   private async lookup(refs: WorkspaceRefs, listing: StoreListing): Promise<Lookup> {
@@ -309,18 +337,18 @@ export class WorkspaceManager {
       }
     }
 
-    const registryIds = new Set(this.registry.list().map(r => r.workspaceId));
+    const registryIds = new Set((await this.registry.list()).map(r => r.workspaceId));
     for (const id of registryIds) {
-      const current = this.latest(id) as WorkspaceRecord;
+      const current = await this.latest(id) as WorkspaceRecord;
       const hasMeta = metaIds.has(id);
       const hasKey = keyKeys.has(`${id}:${current.generation}`);
 
       // A newer generation that is in use makes the older rows SUPERSEDED. Repairs
       // bookkeeping interrupted after the new generation was fully created.
       if (current.state === 'ACTIVE' || current.state === 'ACCESS_EXPIRED' || current.state === 'ACCESS_REVOKED') {
-        for (const older of this.registry.list()) {
+        for (const older of await this.registry.list()) {
           if (older.workspaceId === id && older.generation < current.generation && older.state !== 'SUPERSEDED') {
-            this.setState(older, 'SUPERSEDED');
+            await this.setState(older, 'SUPERSEDED');
             report.changes.push({ workspaceId: id, from: older.state, to: 'SUPERSEDED' });
           }
         }
@@ -338,11 +366,11 @@ export class WorkspaceManager {
           throw error;
         }
         if (!hasMeta && !hasKey && file === 'absent') {
-          this.registry.removeCreatingIntent(id, current.generation);
+          await this.registry.removeCreatingIntent(id, current.generation);
           report.droppedIntents += 1;
         } else if (!hasMeta) {
           // Key or file exist but the mapping is gone: unmapped, so report and block.
-          this.setState(current, 'MAPPING_MISSING');
+          await this.setState(current, 'MAPPING_MISSING');
           report.changes.push({ workspaceId: id, from: 'CREATING', to: 'MAPPING_MISSING' });
           report.blockers.push({ code: 'MAPPING_MISSING', workspaceId: id });
         } else {
@@ -363,7 +391,7 @@ export class WorkspaceManager {
           next = 'ACTIVE';
         }
         if (next !== current.state) {
-          this.setState(current, next);
+          await this.setState(current, next);
           report.changes.push({ workspaceId: id, from: current.state, to: next });
         }
         if (next === 'MAPPING_MISSING') {
@@ -380,7 +408,7 @@ export class WorkspaceManager {
       }
     }
     for (const key of store.keys) {
-      const known = this.registry.get(key.workspaceId, key.generation);
+      const known = await this.registry.get(key.workspaceId, key.generation);
       if (!known) {
         report.blockers.push({ code: 'ORPHAN_KEY', workspaceId: key.workspaceId });
       }
@@ -398,12 +426,12 @@ export class WorkspaceManager {
       return null;
     }
     if (workspaceId) {
-      const record = this.latest(workspaceId);
+      const record = await this.latest(workspaceId);
       if (record && record.state !== 'CREATING') {
         if (decision.reason === 'EXPIRED') {
-          this.setState(record, 'ACCESS_EXPIRED');
+          await this.setState(record, 'ACCESS_EXPIRED');
         } else if (decision.reason === 'REVOKED') {
-          this.setState(record, 'ACCESS_REVOKED');
+          await this.setState(record, 'ACCESS_REVOKED');
         }
         // NO_POLICY is never persisted as a workspace state.
       }
@@ -431,7 +459,7 @@ export class WorkspaceManager {
     }
     if (lookup.matches.length === 1) {
       const id = lookup.matches[0];
-      const current = this.latest(id);
+      const current = await this.latest(id);
       if (!current) {
         // A mapping without a registry entry: unexplained, so never "create another".
         return { ok: false, reason: 'ORPHAN_MAPPING', workspaceId: id };
@@ -456,7 +484,7 @@ export class WorkspaceManager {
       return denied;
     }
     const workspaceId = generateWorkspaceId(this.randomFill);
-    this.registry.put({
+    await this.registry.put({
       workspaceId,
       generation: 1,
       state: 'CREATING',
@@ -477,7 +505,7 @@ export class WorkspaceManager {
     refs: WorkspaceRefs,
     resumed: boolean,
   ): Promise<CreateResult> {
-    const record = this.registry.get(workspaceId, generation) as WorkspaceRecord;
+    const record = await this.registry.get(workspaceId, generation) as WorkspaceRecord;
     const name = databaseNameFor(workspaceId, generation);
     const fail = (f: Failure): Failure => ({ ...f, workspaceId });
 
@@ -516,7 +544,7 @@ export class WorkspaceManager {
       key = stored.value;
     } else if (stored.status === 'missing') {
       if (file !== 'absent') {
-        this.setState(record, 'LOCKED_KEY_MISSING');
+        await this.setState(record, 'LOCKED_KEY_MISSING');
         return fail({ ok: false, reason: 'LOCKED_KEY_MISSING' });
       }
       const fresh = generateDatabaseKey(this.randomFill);
@@ -527,7 +555,7 @@ export class WorkspaceManager {
       key = fresh;
     } else {
       if (stored.status === 'corrupted' && stored.reason === 'VALUE_INVALID') {
-        this.setState(record, 'KEY_STORE_CORRUPTED');
+        await this.setState(record, 'KEY_STORE_CORRUPTED');
       }
       return fail({ ok: false, reason: storeReason(stored) });
     }
@@ -551,7 +579,7 @@ export class WorkspaceManager {
     } else if (file === 'plaintext') {
       const finished = await this.finishOwnEmptyFile(name, key);
       if (!finished) {
-        this.setState(record, 'UNREADABLE');
+        await this.setState(record, 'UNREADABLE');
         return fail({ ok: false, reason: 'UNREADABLE', detail: 'PLAINTEXT_DETECTED' });
       }
     }
@@ -563,11 +591,11 @@ export class WorkspaceManager {
     }
 
     // 6. registry
-    const done = this.registry.get(workspaceId, generation) as WorkspaceRecord;
-    this.registry.put({ ...done, state: 'ACTIVE', lastUsedAt: this.now() });
-    for (const older of this.registry.list()) {
+    const done = await this.registry.get(workspaceId, generation) as WorkspaceRecord;
+    await this.registry.put({ ...done, state: 'ACTIVE', lastUsedAt: this.now() });
+    for (const older of await this.registry.list()) {
       if (older.workspaceId === workspaceId && older.generation < generation && older.state !== 'SUPERSEDED') {
-        this.setState(older, 'SUPERSEDED');
+        await this.setState(older, 'SUPERSEDED');
       }
     }
     return { ok: true, workspaceId, generation, resumed };
@@ -635,18 +663,18 @@ export class WorkspaceManager {
         read = await readDbIdentity(db);
       }
       if (read.status !== 'present') {
-        this.setState(record, 'UNREADABLE');
+        await this.setState(record, 'UNREADABLE');
         return { ok: false, reason: 'UNREADABLE' };
       }
       if (!identityMatches(read.identity, { workspaceId, generation, ...refs })) {
-        this.setState(record, 'UNREADABLE');
+        await this.setState(record, 'UNREADABLE');
         return { ok: false, reason: 'IDENTITY_MISMATCH' };
       }
       return null;
     } catch (error) {
       if (error instanceof DatabaseError) {
         if (isDefinitive(error.code)) {
-          this.setState(record, 'UNREADABLE');
+          await this.setState(record, 'UNREADABLE');
           return { ok: false, reason: 'UNREADABLE', detail: error.code };
         }
         return { ok: false, reason: 'DATABASE_ERROR', detail: error.code };
@@ -681,7 +709,7 @@ export class WorkspaceManager {
       return { ok: false, reason: 'MAPPING_CONFLICT' };
     }
     const workspaceId = lookup.matches[0];
-    const record = this.latest(workspaceId);
+    const record = await this.latest(workspaceId);
     if (!record) {
       return { ok: false, reason: 'ORPHAN_MAPPING', workspaceId };
     }
@@ -706,51 +734,83 @@ export class WorkspaceManager {
 
     const stored = await this.keyStore.readKey(workspaceId, record.generation);
     if (stored.status === 'missing') {
-      this.setState(record, 'LOCKED_KEY_MISSING');
+      await this.setState(record, 'LOCKED_KEY_MISSING');
       return { ok: false, reason: 'LOCKED_KEY_MISSING', workspaceId };
     }
     if (stored.status !== 'present') {
       if (stored.status === 'corrupted' && stored.reason === 'VALUE_INVALID') {
-        this.setState(record, 'KEY_STORE_CORRUPTED');
+        await this.setState(record, 'KEY_STORE_CORRUPTED');
       }
       return { ok: false, reason: storeReason(stored), workspaceId };
     }
 
     await this.doLock(); // one active workspace at a time
     let key: DatabaseKey | null = stored.value;
+    const cacheKey = `${workspaceId}:${record.generation}`;
+    // A connection opened earlier in this process is reused (never closed and
+    // reopened). It was locked by doLock(); the gate and the key were just
+    // checked above, so it may be resumed.
+    const reused = this.opened.get(cacheKey);
+    const reuse = reused?.isOpen() ? reused : undefined;
     // The provider hands out the key only while this workspace is active, so a
     // re-open after lock() cannot read the key store behind the gate's back.
-    const database = new SqlCipherDatabase({
-      name: databaseNameFor(workspaceId, record.generation),
-      driver: this.driver,
-      keyProvider: () => {
-        if (!key) {
-          throw new DatabaseError('KEY_UNAVAILABLE', 'The workspace is locked.');
-        }
-        return key.exposeHex();
-      },
-    });
+    const database =
+      reuse ??
+      new SqlCipherDatabase({
+        name: databaseNameFor(workspaceId, record.generation),
+        driver: this.driver,
+        keyProvider: () => {
+          if (!key) {
+            throw new DatabaseError('KEY_UNAVAILABLE', 'The workspace is locked.');
+          }
+          return key.exposeHex();
+        },
+      });
+    // A connection that did not pass the checks is dropped from use: a reused one is locked again,
+    // a new one (never used for workspace work) is closed. The driver keeps the handle either way.
+    const reject = async () => {
+      key = null;
+      if (reuse) {
+        await reuse.lock();
+      } else {
+        await database.close().catch(() => undefined);
+      }
+    };
     try {
-      await database.open();
+      if (reuse) {
+        reuse.resume();
+      } else {
+        await database.open();
+      }
       const read = await readDbIdentity(database);
       if (read.status !== 'present') {
-        await database.close();
-        key = null;
-        this.setState(record, 'UNREADABLE');
+        await reject();
+        await this.setState(record, 'UNREADABLE');
         return { ok: false, reason: 'UNREADABLE', workspaceId };
       }
       if (!identityMatches(read.identity, { workspaceId, generation: record.generation, ...refs })) {
-        await database.close();
-        key = null;
-        this.setState(record, 'UNREADABLE');
+        await reject();
+        await this.setState(record, 'UNREADABLE');
         return { ok: false, reason: 'IDENTITY_MISMATCH', workspaceId };
       }
+      // Migrations run after unlock and the identity check. A newer database or a failed
+      // migration changes nothing and is not used; the workspace state is left as it was.
+      const migrated = await runMigrations(database, this.migrations);
+      if (migrated.status !== 'ok') {
+        key = null;
+        this.opened.set(cacheKey, database); // it ran work: lock and keep it, never close it
+        await database.lock();
+        return {
+          ok: false,
+          reason: migrated.status === 'newer' ? 'DATABASE_NEWER' : 'MIGRATION_FAILED',
+          workspaceId,
+        };
+      }
     } catch (error) {
-      key = null;
-      await database.close().catch(() => undefined);
+      await reject();
       if (error instanceof DatabaseError) {
         if (isDefinitive(error.code)) {
-          this.setState(record, 'UNREADABLE');
+          await this.setState(record, 'UNREADABLE');
           return { ok: false, reason: 'UNREADABLE', workspaceId, detail: error.code };
         }
         return { ok: false, reason: 'DATABASE_ERROR', workspaceId, detail: error.code };
@@ -758,15 +818,17 @@ export class WorkspaceManager {
       throw error;
     }
 
-    this.registry.put({ ...record, state: 'ACTIVE', lastUsedAt: this.now() });
+    await this.registry.put({ ...record, state: 'ACTIVE', lastUsedAt: this.now() });
     this.active = {
       workspaceId,
       generation: record.generation,
       database,
+      handle: database,
       release: () => {
         key = null;
       },
     };
+    this.opened.set(cacheKey, database);
     return { ok: true, workspaceId, generation: record.generation, database };
   }
 
@@ -775,7 +837,8 @@ export class WorkspaceManager {
     this.active = null;
     if (current) {
       current.release();
-      await current.database.close();
+      // Containment: lock (refuse use, drain the queue), never close.
+      await current.handle.lock();
     }
   }
 
@@ -801,7 +864,7 @@ export class WorkspaceManager {
       return { ok: false, reason: 'MAPPING_CONFLICT' };
     }
     const workspaceId = lookup.matches[0];
-    const current = this.latest(workspaceId);
+    const current = await this.latest(workspaceId);
     if (!current) {
       return { ok: false, reason: 'ORPHAN_MAPPING', workspaceId };
     }
@@ -836,7 +899,7 @@ export class WorkspaceManager {
       return denied;
     }
     const generation = current.generation + 1;
-    this.registry.put({
+    await this.registry.put({
       workspaceId,
       generation,
       state: 'CREATING',

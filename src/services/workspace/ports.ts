@@ -68,20 +68,38 @@ export interface KeyStore {
 // ---------------------------------------------------------------------------
 
 /**
- * Index of workspaces. In A2′ only a NON-PERSISTENT in-memory implementation
- * exists (test-utils). The persistent registry belongs to A4′; until then
- * nothing here survives an application restart.
+ * Index of workspaces. ASYNC so that a persistent implementation can make an
+ * intent durable BEFORE the next step (a key is written, a file is created)
+ * runs. The persistent implementation is PersistentWorkspaceRegistry; the
+ * in-memory one in test-utils is for tests only.
+ *
+ * Any method may reject with RegistryUnavailableError (the stored index is
+ * unreadable, newer than this app, or cannot be written). The manager then
+ * fails closed: an unreadable registry is never read as "no workspaces", so it
+ * can never be permission to create a replacement.
  */
 export interface WorkspaceRegistry {
-  list(): WorkspaceRecord[];
-  get(workspaceId: WorkspaceId, generation: number): WorkspaceRecord | undefined;
-  /** Validated insert or update. */
-  put(record: WorkspaceRecord): void;
+  list(): Promise<WorkspaceRecord[]>;
+  get(workspaceId: WorkspaceId, generation: number): Promise<WorkspaceRecord | undefined>;
+  /** Validated insert or update. Resolves only after the record is durable. */
+  put(record: WorkspaceRecord): Promise<void>;
   /**
-   * The only removal: an intent row whose state is CREATING. Throws for any
+   * The only removal: an intent row whose state is CREATING. Rejects for any
    * other state. Used only when nothing at all exists for the intent.
    */
-  removeCreatingIntent(workspaceId: WorkspaceId, generation: number): void;
+  removeCreatingIntent(workspaceId: WorkspaceId, generation: number): Promise<void>;
+}
+
+/** The registry cannot be trusted or written. Carries no stored text. */
+export class RegistryUnavailableError extends Error {
+  readonly reason: 'UNREADABLE' | 'NEWER_FORMAT' | 'WRITE_FAILED';
+
+  constructor(reason: 'UNREADABLE' | 'NEWER_FORMAT' | 'WRITE_FAILED') {
+    super('The workspace registry is not available.');
+    this.name = 'RegistryUnavailableError';
+    this.reason = reason;
+    Object.setPrototypeOf(this, RegistryUnavailableError.prototype);
+  }
 }
 
 // ---------------------------------------------------------------------------
