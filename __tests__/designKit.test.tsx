@@ -433,6 +433,8 @@ describe('Design Kit stays out of production code', () => {
       'installAuthDemo.ts',
       // Dashboard D3: the development-only Home sample installer (loaded only by HomeScreen, behind __DEV__).
       'installHomeSample.ts',
+      // DB-2 step 6: the debug-only installer that turns local draft persistence on (loaded from index.js under __DEV__).
+      'installPersistence.ts',
     ]);
     // The sections are only reached through the Design Kit screen itself.
     for (const name of ['ButtonsSection', 'FeedbackSection', 'FormFieldsSection', 'SelectionSection', 'Section']) {

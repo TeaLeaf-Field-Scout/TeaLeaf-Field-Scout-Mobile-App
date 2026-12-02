@@ -5,7 +5,8 @@ import type { RawCaptureOutcome } from './captureControllerRegistry';
 import { loadCameraFs } from './loadCameraFs';
 import type { NativeLoad } from './loadCameraNative';
 import type { StagedPhotoMetadata } from './photoMetadata';
-import { discardStagedPhoto, stagePhoto } from './photoStaging';
+import { deleteStagedPhotoFile } from './photoFiles';
+import { stagePhoto } from './photoStaging';
 import type { StagingFailure } from './photoStaging';
 import { validatePhotoFile } from './photoValidation';
 import type { PhotoRejection } from './photoValidation';
@@ -128,7 +129,7 @@ export function createCapturePipeline(deps: CapturePipelineDeps = {}): CapturePi
         return { kind: 'storageFailed', reason: staged.reason, tempRemoved: staged.tempRemoved };
       }
       if (token.cancelled) {
-        await discardStagedPhoto(fs, staged.photo.uri);
+        await deleteStagedPhotoFile(fs, staged.photo.uri);
         return { kind: 'cancelled' };
       }
       return { kind: 'captured', photo: staged.photo };

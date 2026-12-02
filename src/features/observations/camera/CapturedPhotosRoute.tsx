@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { OBSERVATION_MAX_PHOTOS } from '../../../app/config/photoPolicy';
+import { photoRequirementFor } from '../../../app/config/photoPolicy';
 import type { RootStackParamList } from '../../../navigation/types';
 import { dispatchCapture, getCaptureState, useCaptureState } from '../capture/useCaptureSession';
 import { startPhotoChecks } from '../capture/photoCheckRunner';
@@ -368,7 +368,7 @@ export function CapturedPhotosRouteScreen() {
       }}
       onRemoveConfirmed={removeSelected}
       onAddMore={() => openCamera()}
-      maxPhotos={OBSERVATION_MAX_PHOTOS}
+      maxPhotos={photoRequirementFor().max}
       onBack={goBack}
     />
   );

@@ -231,7 +231,7 @@ describe('Capture tab: Start content (Figma "Observation / Start")', () => {
     if (state.kind === 'active') {
       expect(state.session.step).toBe('location');
       // An in-memory identity, not a backend or idempotency identity.
-      expect(state.session.id).toMatch(/^capture-session-\d+$/);
+      expect(state.session.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     }
   });
 
@@ -731,8 +731,9 @@ describe('routes and scope', () => {
 
   test('the session lives in memory only and is supplied its identity and time by the store, not the reducer', () => {
     const store = code(srcFile('features', 'observations', 'capture', 'useCaptureSession.ts'));
-    expect(store).toMatch(/capture-session-/);
-    expect(store).not.toMatch(/uuid|Math\.random|crypto|idempotency|observationId/i);
+    // DB-2: the session id is a random UUID (it becomes the saved draft's id); the store still has no idempotency key or observation id.
+    expect(store).toMatch(/randomUuid\(\)/);
+    expect(store).not.toMatch(/Math\.random|idempotency|observationId/i);
     const reducer = code(srcFile('features', 'observations', 'capture', 'captureReducer.ts'));
     expect(reducer).not.toMatch(/Date\.now|new Date/);
   });

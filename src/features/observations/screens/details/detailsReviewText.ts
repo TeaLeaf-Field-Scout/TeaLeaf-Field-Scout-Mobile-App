@@ -1,4 +1,4 @@
-import { OBSERVATION_MAX_PHOTOS, OBSERVATION_MIN_PHOTOS, missingPhotos } from '../../../../app/config/photoPolicy';
+import { missingPhotos, photoRequirementFor } from '../../../../app/config/photoPolicy';
 import type { DetailsIssue, DetailsIssueField, DetailsValidation } from '../../capture/stepDetailsValidation';
 import type { CaptureContextSummary, SummaryField, SummaryRow, SummaryValue } from '../../capture/stepDetailsSummary';
 import type { DetailsErrorMessages } from './DetailsForm';
@@ -117,14 +117,14 @@ export function summaryItems(t: Translate, rows: readonly SummaryRow[]): Summary
 
 /** "2 of 5 photos" below the minimum; the count and the maximum once it is met. */
 export const photoCounterText = (t: Translate, count: number): string =>
-  count < OBSERVATION_MIN_PHOTOS
-    ? t('capture.photoCounter', { count, min: OBSERVATION_MIN_PHOTOS })
-    : t('capture.photoCounterMet', { count, max: OBSERVATION_MAX_PHOTOS });
+  count < photoRequirementFor().min
+    ? t('capture.photoCounter', { count, min: photoRequirementFor().min })
+    : t('capture.photoCounterMet', { count, max: photoRequirementFor().max });
 
 /** The Validation line saying how many photos are missing; empty once the minimum is met. */
 export function photoItems(t: Translate, count: number): IssueItem[] {
   const missing = missingPhotos(count);
-  return missing === 0 ? [] : [{ id: 'photos', text: t('capture.photosMissing', { count: missing, min: OBSERVATION_MIN_PHOTOS }) }];
+  return missing === 0 ? [] : [{ id: 'photos', text: t('capture.photosMissing', { count: missing, min: photoRequirementFor().min }) }];
 }
 
 /** Everything the worker still has to fix: the Disease & Symptoms entries, then the photos. */

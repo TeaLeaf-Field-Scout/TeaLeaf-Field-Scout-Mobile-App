@@ -77,3 +77,17 @@ Code and automated tests are done; **no device arm has run yet.** Debug builds o
 | **DB-4 (sync worker):** writes continue while the screen is off. DB-1 screen off/on x20 (2026-12-02) showed only pause/resume safety: same process, database intact (soak ledger verified afterwards), but only 87 transactions in 3 minutes, so the JS-paced loop was paused while the screen was off. Rerun with the real worker | needs the phone | Open: **NOT PROVEN**, owner-assigned to DB-4 |
 | A different worker signing in later in the same process: allowed for now (debug only); **revisit before DB-2** (a release build may need a restart on workspace change) | product decision | Open |
 | Keystore level through `getSecurityLevel` | the library may not expose it; then it is reported as unknown | Open |
+
+## DB-2 drafts and photos (2026-12-02)
+
+Plan approved; in progress. Device checks use synthetic photos only (no people, no real places), deleted from the phone afterwards; no screenshots in the repository.
+
+| Item | Why not automated | Status |
+|---|---|---|
+| **DB-1 upgrade arm: install a newer debug build over the DB-1 build, prove workspace, key and registry survive and the 0 to 1 migration applies** (the DB-1 APK is kept outside the repository; do not clear the .c68 app's storage) | needs the phone | **Open: REQUIRED before DB-2 is accepted** |
+| Resume and Discard on Draft Details, and the sign-out wording: minimal layout, **needs a design pass** (Drafts and Offline States design task open) | no Figma | Open |
+| Draft autosave and resume on the phone: kill the app at each wizard step and resume; a photo removed then the app killed; a camera interruption; a reboot with a draft; background saves; storage-full injected in JS; no GPS tag in a real photo | needs the phone (synthetic photos only, deleted afterwards) | Open: built and unit and crash tested in step 6; device arms come with the DB-2 device run |
+| The wording "saved", the Resume and Discard buttons and the unreadable and missing-photo display on the Drafts screens | step 9 | Open: the status API and the resume function exist; no screen uses them yet |
+| Sinhala and Tamil wording of the new DB-2 strings (restart-required sign-in text, save-as-draft sign-out, Resume, Discard, Task not saved) | needs a native speaker | Open |
+| EXIF check: a real captured photo carries no GPS tag | needs the phone | Open |
+

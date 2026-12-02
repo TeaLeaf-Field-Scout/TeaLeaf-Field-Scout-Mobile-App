@@ -1,4 +1,5 @@
 import type { LocalDatabase } from './LocalDatabase';
+import { MIGRATION_001_DRAFTS_AND_PHOTOS } from './schema/migration001';
 
 /**
  * Migration runner: `PRAGMA user_version` plus an ordered list of
@@ -19,9 +20,9 @@ import type { LocalDatabase } from './LocalDatabase';
  * - The runner owns `user_version` and the transaction; a migration may not
  *   touch either.
  *
- * Version 0 is a database with only `db_identity`. The PRODUCTION list is
- * empty until a phase creates its first table; the debug dev entry has its own
- * synthetic list, which is never part of a release bundle.
+ * Version 0 is a database with only `db_identity`. Version 1 is DB-2 (drafts and
+ * photos). The debug dev entry has its own synthetic list, which is never part of
+ * a release bundle.
  */
 
 export interface Migration {
@@ -36,8 +37,8 @@ export type MigrationResult =
   | { status: 'failed'; version: number }
   | { status: 'invalid_list' };
 
-/** Empty until DB-2 creates the first table (each phase creates only its own tables). */
-export const PRODUCTION_MIGRATIONS: readonly Migration[] = [];
+/** The migrations of the production schema, in order. Each phase adds only its own tables. */
+export const PRODUCTION_MIGRATIONS: readonly Migration[] = [MIGRATION_001_DRAFTS_AND_PHOTOS];
 
 const ALLOWED = [
   /^create\s+table\s/i,

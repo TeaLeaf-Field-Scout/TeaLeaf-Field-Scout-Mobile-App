@@ -207,6 +207,8 @@ describe('production safety', () => {
       // The Step 4 review text (Disease & Symptoms, phase 5) turns the pure validation and summary results into words.
       'detailsReviewText.ts',
       // The start-up orphan DRY RUN reads the session's photo uris to know which staged photos are referenced; it only reports.
+      // The DEBUG-only persistence installer (DB-2 step 6) starts the draft autosave; index.js loads it under __DEV__ only (persistenceFlagRelease test).
+      'installPersistence.ts',
       'startupStagingScan.ts',
       // The Task completion photo set (Batch 7): a second instance of the capture reducer, kept with the camera module.
       'taskPhotos.ts',

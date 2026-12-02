@@ -16,8 +16,10 @@ import type { CapturedPhotoSource, StagedPhotoMetadata } from './photoMetadata';
  * - It never throws. Validation (`photoValidation`) happens BEFORE this; the size passed in is the
  *   validated size.
  *
- * Deleting staged photos later (user deletion, orphans) is a separate policy (roadmap C8, D5/D6);
- * `discardStagedPhoto` only undoes a staging that the pipeline itself must roll back.
+ * Deleting staged photos later (user deletion, orphans) is a separate policy. Since DB-2 EVERY such deletion goes through
+ * `photoFiles.deleteStagedPhotoFile` (draft-aware: a file a saved draft still references is never deleted). The only
+ * delete left in this file besides the two low-level functions below (which only `photoFiles.ts` may call) is the
+ * rollback of the file `stagePhoto` itself just created, which no row can reference yet.
  */
 export const STAGING_DIRECTORY = 'photos/staging';
 export const MAX_NAME_ATTEMPTS = 5;
@@ -155,13 +157,21 @@ export async function stagePhoto(deps: StagingDeps, input: StagePhotoInput): Pro
  * Returns true when the file is gone afterwards.
  */
 export async function discardStagedPhoto(fs: CameraFs, uri: string): Promise<boolean> {
+  const name = stagedNameFromUri(fs, uri);
+  return name === null ? false : removeFile(fs, `${stagingDirectory(fs)}/${name}`);
+}
+
+/** The file name of a staged photo given its `file://` uri, or null when the uri is not a photo file directly in the staging folder. */
+export function stagedNameFromUri(fs: CameraFs, uri: string): string | null {
   const prefix = `${toFileUri(stagingDirectory(fs))}/`;
   if (typeof uri !== 'string' || !uri.startsWith(prefix)) {
-    return false;
+    return null;
   }
   const name = uri.slice(prefix.length);
-  if (!STAGED_NAME.test(name)) {
-    return false;
-  }
-  return removeFile(fs, `${stagingDirectory(fs)}/${name}`);
+  return STAGED_NAME.test(name) ? name : null;
+}
+
+/** Same as `discardStagedPhoto`, for a file NAME (what a photo row stores). Refuses anything that is not a staged photo name. */
+export async function discardStagedPhotoByName(fs: CameraFs, name: string): Promise<boolean> {
+  return typeof name === 'string' && STAGED_NAME.test(name) ? removeFile(fs, `${stagingDirectory(fs)}/${name}`) : false;
 }

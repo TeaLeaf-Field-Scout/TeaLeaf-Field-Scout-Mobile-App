@@ -121,7 +121,7 @@ the F3.1 foundation. No route was added.
 - **Session holder** (`capture/useCaptureSession.ts`): a small module-level holder
   around the F3.1 reducer, read with `useSyncExternalStore`. It is in memory only,
   feature-local, and adds no library. It supplies the session id
-  (`capture-session-N`, not an observation id) and the time; the reducer is
+  (a random UUID, not an observation id) and the time; the reducer is
   unchanged.
 
 **Honest by design.** Nothing is saved, nothing is submitted, and location, camera,

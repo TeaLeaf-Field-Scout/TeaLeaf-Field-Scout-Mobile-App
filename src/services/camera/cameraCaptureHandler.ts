@@ -4,7 +4,7 @@ import { sweepEmptyCaptureTemps } from './captureTempCleanup';
 import type { CapturePipeline, CapturePipelineDeps, CapturePipelineResult } from './capturePipeline';
 import { loadCameraFs } from './loadCameraFs';
 import type { StagedPhotoMetadata } from './photoMetadata';
-import { discardStagedPhoto } from './photoStaging';
+import { deleteStagedPhotoFile } from './photoFiles';
 
 /**
  * The capture handler (Camera module, phase C5.4): the one object the camera screen's owner holds to take
@@ -64,7 +64,7 @@ export function createCameraCaptureHandler(deps: CameraCaptureHandlerDeps = {}):
     injectedDiscard ??
     (async (uri: string): Promise<boolean> => {
       const loaded = loadFs();
-      return loaded.ok ? discardStagedPhoto(loaded.value, uri) : false;
+      return loaded.ok ? deleteStagedPhotoFile(loaded.value, uri) : false;
     });
   let disposed = false;
 

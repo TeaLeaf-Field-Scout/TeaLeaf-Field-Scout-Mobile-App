@@ -2,20 +2,21 @@ import type { CameraFs } from './cameraFs';
 import { loadCameraFs } from './loadCameraFs';
 import type { NativeLoad } from './loadCameraNative';
 import { hasPhotoMetadata, removePhotoMetadata } from './photoMetadataStore';
-import { discardStagedPhoto } from './photoStaging';
+import { deleteStagedPhotoFile } from './photoFiles';
 
 /**
  * Photo cleanup (Camera module, phase C6.6): removes what a captured photo leaves behind (its metadata record and its
  * staged file) when the photo is removed, replaced by a retake, or its observation session is discarded.
  *
- * POLICY (decision D6, approved for C6.6): IMMEDIATE, BEST-EFFORT deletion. Observations are not persisted yet, so
- * nothing could ever recover a photo; a worker's discarded or replaced photo is deleted straight away. There is no grace
- * period, no recovery and no retry queue (a later phase, C8, decides retention once drafts exist).
+ * POLICY (decision D6, approved for C6.6): IMMEDIATE, BEST-EFFORT deletion while nothing is persisted. DB-2 makes it
+ * DRAFT-AWARE through `photoFiles.deleteStagedPhotoFile`: with the persistence flag OFF a file is deleted at once, as
+ * before; with it ON a file that a saved draft references is never deleted, and if the database cannot answer nothing is
+ * deleted (rules R1, R2, R5; design 3.12). There is no grace period and no retry queue.
  *
  * WHAT IT NEVER DOES
  * - It never throws: every failure is a field of a typed result.
- * - It never deletes outside the staging folder: file deletion goes through `discardStagedPhoto`, which refuses any
- *   uri that is not a photo file directly inside `photos/staging/`.
+ * - It never deletes outside the staging folder: file deletion goes through `photoFiles.deleteStagedPhotoFile`, which
+ *   refuses any uri that is not a photo file directly inside `photos/staging/`.
  * - It never touches the observation session (that is the caller's job; this file knows nothing of sessions).
  * - It does not sweep the staging folder at start-up (deferred to C8).
  *
@@ -58,7 +59,7 @@ export async function cleanupPhotoArtifacts(photo: PhotoRef, deps: PhotoCleanupD
   let fileRemoved = false;
   try {
     const loaded = (deps.loadFs ?? loadCameraFs)();
-    fileRemoved = loaded.ok ? await discardStagedPhoto(loaded.value, photo.uri) : false;
+    fileRemoved = loaded.ok ? await deleteStagedPhotoFile(loaded.value, photo.uri) : false;
   } catch {
     fileRemoved = false;
   }

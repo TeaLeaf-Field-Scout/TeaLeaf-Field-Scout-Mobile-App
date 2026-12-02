@@ -1,4 +1,4 @@
-import { OBSERVATION_MAX_PHOTOS, OBSERVATION_MIN_PHOTOS } from '../../app/config/photoPolicy';
+import { photoRequirementFor } from '../../app/config/photoPolicy';
 import type { MyTask, Task } from './types';
 
 /**
@@ -54,7 +54,7 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 export function requirementSummary(t: Translate, task: Task): string {
   const kind = assignmentKind(task.type);
   if (kind === 'inspection') {
-    return t('tasks.summary.inspection', { min: OBSERVATION_MIN_PHOTOS, max: OBSERVATION_MAX_PHOTOS });
+    return t('tasks.summary.inspection', { min: photoRequirementFor().min, max: photoRequirementFor().max });
   }
   const needs = task.requirements;
   if (kind !== 'task' || !needs) return t('tasks.summary.notProvided');

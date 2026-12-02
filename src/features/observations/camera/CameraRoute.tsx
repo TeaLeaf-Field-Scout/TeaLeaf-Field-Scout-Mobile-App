@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { OBSERVATION_MAX_PHOTOS } from '../../../app/config/photoPolicy';
+import { photoRequirementFor } from '../../../app/config/photoPolicy';
 import type { RootStackParamList } from '../../../navigation/types';
 import { useCaptureState } from '../capture/useCaptureSession';
 import { taskPhotoCap, taskPhotoTarget, useTaskPhotos } from './taskPhotos';
@@ -68,7 +68,7 @@ export function CameraRouteScreen() {
     <CameraScreen
       mode={route.params?.mode ?? 'normal'}
       photoCount={photoCount}
-      maxPhotos={forTask ? taskPhotoCap() : OBSERVATION_MAX_PHOTOS}
+      maxPhotos={forTask ? taskPhotoCap() : photoRequirementFor().max}
       retaking={retaking}
       screenFocused={focused}
       onBack={goBack}

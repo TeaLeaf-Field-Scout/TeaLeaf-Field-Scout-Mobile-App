@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/buttons/Button';
 import { AppText } from '../../../components/common/AppText';
 import { CollapsibleDetails } from '../../../components/disclosure/CollapsibleDetails';
-import { OBSERVATION_MAX_PHOTOS } from '../../../app/config/photoPolicy';
+import { photoRequirementFor } from '../../../app/config/photoPolicy';
 import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { HomeEmptyState } from '../../home/components/HomeEmptyState';
 import { getCapturePorts } from '../capture/ports';
@@ -104,7 +104,7 @@ export function CapturePhotosScreen() {
     return typeof unsubscribe === 'function' ? unsubscribe : undefined;
   }, [navigation]);
   const cameraReady = camera.kind === 'ready';
-  const atMaximum = photos.length >= OBSERVATION_MAX_PHOTOS;
+  const atMaximum = photos.length >= photoRequirementFor().max;
   // Step 3 cannot be left while photos exist whose quality review is not finished. The photo MINIMUM does not lock this step: the
   // Validation view says how many are missing.
   const reviewRequired = active && needsQualityReview(state.session);
@@ -155,7 +155,7 @@ export function CapturePhotosScreen() {
       />
       {atMaximum ? (
         <AppText variant="bodySmall" color="secondary" testID="capture-photos-max">
-          {t('capture.photosMax', { max: OBSERVATION_MAX_PHOTOS })}
+          {t('capture.photosMax', { max: photoRequirementFor().max })}
         </AppText>
       ) : null}
       {photos.length > 0 ? (

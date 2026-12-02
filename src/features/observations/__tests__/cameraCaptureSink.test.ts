@@ -303,7 +303,7 @@ describe('session ownership (C6.5.1): a photo is delivered only to the session t
     expect(activeCaptureSessionId()).toBeNull();
     startCaptureSession();
     expect(activeCaptureSessionId()).toBe(activeId());
-    expect(activeCaptureSessionId()).toMatch(/^capture-session-\d+$/);
+    expect(activeCaptureSessionId()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     discardCaptureSession();
     expect(activeCaptureSessionId()).toBeNull();
   });

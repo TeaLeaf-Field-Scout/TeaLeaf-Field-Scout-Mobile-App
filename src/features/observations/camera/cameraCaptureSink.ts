@@ -1,4 +1,4 @@
-import { OBSERVATION_MAX_PHOTOS } from '../../../app/config/photoPolicy';
+import { photoRequirementFor } from '../../../app/config/photoPolicy';
 import { cleanupPhotoArtifacts, createSessionPhotoCleanupWatcher } from '../../../services/camera/photoCleanup';
 import type {
   PhotoArtifactsCleanup,
@@ -92,7 +92,7 @@ export function createCameraCaptureSink(
       throw new CaptureDeliveryError('duplicatePhotoId');
     }
 
-    if (state.session.photos.items.length >= (deps.maxPhotos?.() ?? OBSERVATION_MAX_PHOTOS)) {
+    if (state.session.photos.items.length >= (deps.maxPhotos?.() ?? photoRequirementFor().max)) {
       throw new CaptureDeliveryError('limitReached');
     }
 

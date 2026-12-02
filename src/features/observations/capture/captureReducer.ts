@@ -118,6 +118,8 @@ export type CaptureAction =
   | { type: 'photoReviewed'; photoId: string; kind: PhotoReviewKind; photoUri?: string; now: EpochMillis }
   | { type: 'detailsChanged'; patch: DetailsPatch; now: EpochMillis }
   | { type: 'discard'; now: EpochMillis }
+  /** Brings a saved draft back as the active session (DB-2). The session was validated by the caller; transient states are already reset. */
+  | { type: 'restore'; session: CaptureSession }
   | { type: 'reset' };
 
 /** Why an action was not applied. */
@@ -148,7 +150,9 @@ export type CaptureRejection =
   /** The worker accepted a low-accuracy candidate, but none is waiting (never held, replaced, dropped or already accepted). */
   | 'noLocationCandidate'
   /** An attempt id that is empty, or the same as the attempt already running. */
-  | 'invalidAttemptId';
+  | 'invalidAttemptId'
+  /** A restored session that is not a plausible session (the caller validates first; this is the reducer's own last check). */
+  | 'invalidRestore';
 
 export type CaptureTransition =
   | { accepted: true; state: CaptureState }
@@ -197,6 +201,25 @@ export function applyCaptureAction(state: CaptureState, action: CaptureAction): 
   switch (action.type) {
     case 'reset':
       return accept(initialCaptureState);
+
+    case 'restore': {
+      if (state.kind === 'active') {
+        return reject(state, 'sessionAlreadyActive');
+      }
+      const restored = action.session;
+      const ids = restored?.photos?.items?.map(photo => photo.id) ?? [];
+      if (
+        typeof restored?.id !== 'string' ||
+        restored.id === '' ||
+        !(CAPTURE_STEPS as readonly string[]).includes(restored.step) ||
+        new Set(ids).size !== ids.length ||
+        restored.location?.kind === 'requesting' ||
+        (restored.photos.camera.kind !== 'notInitialized')
+      ) {
+        return reject(state, 'invalidRestore');
+      }
+      return accept({ kind: 'active', session: restored });
+    }
 
     case 'start': {
       if (state.kind === 'active') {

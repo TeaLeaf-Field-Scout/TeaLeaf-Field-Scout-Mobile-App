@@ -996,8 +996,10 @@ describe('Key loss: an explicit new generation that is never "recovered history"
     const unlocked = ok(await kit.manager.unlock(REFS_A));
     expect(unlocked.generation).toBe(2);
     expect(unlocked.workspaceId).toBe(workspaceId);
-    const tables = (await unlocked.database.execute("SELECT name FROM sqlite_master WHERE type = 'table'")).rows;
-    expect(tables).toEqual([{ name: 'db_identity' }]);
+    // New and empty: the current schema (db_identity plus the DB-2 tables, migration 1) and no data rows except the identity row.
+    const tables = (await unlocked.database.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")).rows;
+    expect(tables).toEqual([{ name: 'capture_draft' }, { name: 'db_identity' }, { name: 'observation_photo' }]);
+    expect((await unlocked.database.execute('SELECT (SELECT count(*) FROM capture_draft) AS d, (SELECT count(*) FROM observation_photo) AS p')).rows).toEqual([{ d: 0, p: 0 }]);
   });
 
   test('a denied gate writes nothing', async () => {

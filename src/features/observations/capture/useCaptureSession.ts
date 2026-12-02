@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { randomUuid } from '../../../utils/randomUuid';
 import { applyCaptureAction, initialCaptureState } from './captureReducer';
 import type { CaptureAction, CaptureTransition } from './captureReducer';
 import { canOfferManualPin } from './manualPin';
@@ -20,13 +21,12 @@ import type { CaptureState } from './session';
  * closes, and `resetCaptureSession` (used by tests) clears it at any time.
  *
  * Time and identity are supplied HERE, by the caller of the reducer, so the
- * reducer itself stays deterministic. The session id is a plain in-memory
- * counter ("capture-session-1"): it is not an observation id, a server id or an
- * idempotency key, and it is not unique across restarts.
+ * reducer itself stays deterministic. The session id is a random UUID (DB-2): it
+ * becomes the id of the saved draft, so it must be unique across restarts. It is
+ * not an observation id, a server id or an idempotency key.
  */
 
 let state: CaptureState = initialCaptureState;
-let counter = 0;
 let attemptCounter = 0;
 const listeners = new Set<() => void>();
 
@@ -51,11 +51,7 @@ export function dispatchCapture(action: CaptureAction): CaptureTransition {
 
 /** Starts a new in-memory session now, with the next in-memory id. Rejected (and unchanged) if one is already active. */
 export function startCaptureSession(assignmentId?: string): CaptureTransition {
-  const result = dispatchCapture({ type: 'start', sessionId: `capture-session-${counter + 1}`, assignmentId, now: Date.now() });
-  if (result.accepted) {
-    counter += 1;
-  }
-  return result;
+  return dispatchCapture({ type: 'start', sessionId: randomUuid(), assignmentId, now: Date.now() });
 }
 
 /**

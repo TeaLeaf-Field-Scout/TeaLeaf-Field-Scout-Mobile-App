@@ -34,4 +34,11 @@ registerNetInfoConnectivityPort();
 // does not wait: start-up is not delayed.
 runStartupStagingDryRun();
 
+// DEBUG builds only (decision D-6): turns local draft persistence on, with the synthetic debug workspace. It turns the
+// persistence flag on FIRST and synchronously, so photo files are deleted draft-aware from the very start (a release bundle
+// drops this branch, and the flag cannot be turned on in a release build anyway).
+if (__DEV__) {
+  require('./src/dev/db/installPersistence').installDebugPersistence();
+}
+
 AppRegistry.registerComponent(appName, () => App);

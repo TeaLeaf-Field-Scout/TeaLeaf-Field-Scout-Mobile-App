@@ -215,6 +215,11 @@ export class WorkspaceManager {
     return this.active ? { workspaceId: this.active.workspaceId, generation: this.active.generation } : null;
   }
 
+  /** The database of the active (unlocked) workspace, or null while locked or none. Used by the draft stores. */
+  activeDatabase(): LocalDatabase | null {
+    return this.active ? this.active.database : null;
+  }
+
   reconcile(): Promise<ReconcileReport> {
     return this.run(() => this.reconcileInternal());
   }
