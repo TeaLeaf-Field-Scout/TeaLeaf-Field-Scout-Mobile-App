@@ -15,6 +15,11 @@ const DesignKitEntry = __DEV__
       .DesignKitEntry
   : null;
 
+/** Debug-only entry for the local database foundation checks (D-19). Same guard as the Design Kit. */
+const DbDevEntry = __DEV__
+  ? (require('../../../dev/db/DbDevEntry') as typeof import('../../../dev/db/DbDevEntry')).DbDevEntry
+  : null;
+
 /**
  * More: the secondary areas (requirements section 5.1) as navigation rows.
  * Language is chosen in Settings (and from the Home app bar), so it is not
@@ -36,6 +41,7 @@ export function MoreScreen() {
       <NavRow testID="more-help" title={t('routes.helpAbout')} onPress={() => navigation.navigate('HelpAbout')} />
 
       {DesignKitEntry ? <DesignKitEntry /> : null}
+      {DbDevEntry ? <DbDevEntry /> : null}
     </AppScreen>
   );
 }
