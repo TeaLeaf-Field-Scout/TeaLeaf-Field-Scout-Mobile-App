@@ -62,3 +62,18 @@ Built as **ASSUMED**; web and Review have not confirmed them ([contract](ASSIGNM
 | Completion form, manual pin and task screens on the phone, en, si, ta at 1.0 and 1.3 ([report](test-reports/BATCH_7_DEVICE_VERIFICATION.md)) | scripted run | Done for the scripted checks (all passed after the Finish-message fix) |
 | Manual pin offline on the phone, and after a real GPS failure | radios are not toggled by the script; the failure was injected | Open |
 | Capture wizard in si and ta, and auth, home and more screens, on the Batch 7 build | not run (wizard ran in en 1.0 only) | Open |
+
+## DB-1 foundation (2026-12-02)
+
+Code and automated tests are done; **no device arm has run yet.** Debug builds only (D-6). The release build of this storage stack is still unproven and needs a check before the pilot.
+
+| Item | Why not automated | Status |
+|---|---|---|
+| Data-extraction rules (`res/xml` file and the manifest attribute) | native resource; owner approval limited to these two files | Partly: files made and the debug build assembled (not installed). Effect on a real backup or transfer not tested |
+| Sign-out and Help wording: unsent data does not move to a new phone; upload before a phone change | new strings need Sinhala and Tamil native review | Open: wording comes with DB-2 (documented in the design, section 3.7) |
+| Create, restart, reboot, wrong key, Keystore level on the Redmi 13C ([report](test-reports/DB1_DEVICE_VERIFICATION.md)) | needs the phone | Done 2026-12-02 (debug build). Keystore level is `SECURE_SOFTWARE`: security-owner decision |
+| **Upgrade** (second debug build, `adb install -r` over the installed test app; synthetic migration v1 to v2 on SQLCipher) | skipped by owner decision to save time | **Open: UNPROVEN, to be done before DB-2** |
+| Production-adapter check: soak and screen off/on (real SqlCipherDatabase on the real workspace file) | needs the phone | Done with changes: 15-minute soak PASS (18,383 transactions, ledger and integrity ok); screen off/on x20 PASS as pause/resume safe; writes while off NOT PROVEN (see the DB-4 row) |
+| **DB-4 (sync worker):** writes continue while the screen is off. DB-1 screen off/on x20 (2026-12-02) showed only pause/resume safety: same process, database intact (soak ledger verified afterwards), but only 87 transactions in 3 minutes, so the JS-paced loop was paused while the screen was off. Rerun with the real worker | needs the phone | Open: **NOT PROVEN**, owner-assigned to DB-4 |
+| A different worker signing in later in the same process: allowed for now (debug only); **revisit before DB-2** (a release build may need a restart on workspace change) | product decision | Open |
+| Keystore level through `getSecurityLevel` | the library may not expose it; then it is reported as unknown | Open |

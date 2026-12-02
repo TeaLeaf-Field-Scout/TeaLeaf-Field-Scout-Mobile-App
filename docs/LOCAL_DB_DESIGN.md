@@ -1,6 +1,6 @@
 # Local database: Phase 0 investigation and design
 
-Date: 2026-11-26. Status: **proposal, nothing implemented, no spike run, no device touched.** A2′ stays NOT ACCEPTED.
+Date: 2026-11-26. Status (updated 2026-12-02): **DB-0 finished as a conditional pass ([report](../../_TeaLeaf-RN088-Compatibility/db0-spike/DB0_SPIKE_REPORT.md)); the owner approved the DB-1 decisions listed in section 5; DB-1 is in progress (code and tests; device arms pending).** A2′ stays NOT ACCEPTED until the DB-1 device arms pass.
 Every payload shape, status word, limit and constant below is **provisional** (the backend contract is not decided).
 Items marked **[D-n]** need a decision (section 5).
 Updated 2026-11-28 to follow [assignment contract](ASSIGNMENT_CONTRACT.md) 0.2 on upload status names, location source, correction requests, `assignment_id` and the use of server status text.
@@ -101,17 +101,18 @@ A different library would also replace `OpSqliteDriver.ts`; the `SqliteDriver` p
 
 ### 1.9 Recommendation
 
-**Stay on op-sqlite 19.0.5, add the containment (b2), prove it with the spike below, and report the defect upstream.** Fallback if the spike fails: (b3), the already verified patch. Last resort: (d). **[D-1, D-3, D-4]**
+**Stay on op-sqlite 19.0.5 and add the containment (b2).** Proven by DB-0 (conditional pass, 2026-12-02): the stock pattern crashes (5/5), the contained pattern did not crash in any arm. Reporting the defect upstream is **not decided [D-3]**; nothing is filed or drafted. The fallback (b3) is not needed **[D-4]**.
 
-Containment rules (to implement only after approval):
+Containment rules (permanent, from the DB-0 result):
 
-1. `OpSqliteDriver` pushes **every** handle it opens (probes included) into a module-level array that is never cleared.
-2. One long-lived workspace connection per process. `close()` only on logout or workspace switch (the closed handle stays referenced).
-3. No `prepareStatement`, `reactiveExecute` or `executeBatch` (extend the existing hygiene test).
-4. Only `OpSqliteDriver` imports op-sqlite (already tested); the A4′ preferences store must follow rules 1 and 3.
+1. `OpSqliteDriver` pushes **every** handle it opens (probes and transient handles included) into a module-level array that is never cleared. A closed handle stays referenced.
+2. **One long-lived workspace connection per process, never closed during the app's life**, held by a module-level strong reference. Sign-out *locks* use of the database (the key reference is released and every call is refused); it does not close it. Only handles that never ran queued work (probes, a failed unlock) may be closed, and they stay retained.
+3. **Every statement is awaited and all transactions go through one serial queue.** Never call `close()` while statements are queued: DB-0 run 8 showed partial transactions in that case (12 of 600).
+4. If a close is unavoidable (key change, wipe): **drain the queue first, then restart the process.**
+5. No `prepareStatement`, `reactiveExecute` or `executeBatch` (the hygiene test enforces it).
+6. Only `OpSqliteDriver` imports op-sqlite (tested); the A4′ preferences store follows rules 1 and 5.
 
-Why it should hold (inferred): a worker that is never joined keeps a unique thread id; a closed handle that is never collected never runs `~WorkerThread`; a constructor that throws destroys its still-live worker on the same JS thread, which is safe.
-Residual risk: JS runtime teardown (a development reload) destroys retained closed handles and could still abort. Each retained handle costs a little memory; the thread itself is already joined.
+Why it holds (observed in DB-0): retained handles never run `~WorkerThread`. Cost: about 10 KB of memory per retained handle. Residual risk: JS runtime teardown (a development reload) destroys retained handles and could still abort (not tested). DB-0 proved this on a scratch app, not on the production adapter and not on a release build.
 
 ### 1.10 Spike DB-0 (for approval; not run)
 
@@ -147,8 +148,8 @@ Residual risk: JS runtime teardown (a development reload) destroys retained clos
 | `SqlCipherDatabase`, key validation, statement guard, errors | `src/services/storage/*` | fail-closed; serialised queue; `BEGIN IMMEDIATE`, WAL, `synchronous=FULL` |
 | `SqliteDriver` / `OpSqliteDriver` | `sqliteDriver.ts`, `OpSqliteDriver.ts` | only importer of op-sqlite |
 | `KeyStore` / `KeychainKeyStore` | `src/services/workspace/ports.ts`, `KeychainKeyStore.ts` | no delete, no overwrite |
-| `WorkspaceRegistry` | `ports.ts` | **in-memory only** (tests). After a restart an existing workspace would look orphaned and block creation: A4′ is required first |
-| `OfflineAccessGate` | `ports.ts` | `DenyAllGate`; no real policy |
+| `WorkspaceRegistry` | `ports.ts`, `PersistentWorkspaceRegistry.ts` | async port; persistent version (one AsyncStorage value, validated, fail-closed) added in DB-1 (2026-12-02), debug builds only; the in-memory one stays in `test-utils` |
+| `OfflineAccessGate` | `ports.ts`, `src/dev/db/debugRuntime.ts` | `DenyAllGate` in release; a provisional debug gate allows only two synthetic reference pairs (DB-1). No real policy |
 | `WorkspaceManager`, `db_identity` | `WorkspaceManager.ts`, `dbIdentity.ts` | one database per (account, company) |
 | Test fakes | `test-utils/FakeSqlCipherDriver.ts` (sql.js), `fakeKeychain.ts`, `workspaceTestKit.ts` | reuse |
 
@@ -277,13 +278,15 @@ Backoff: `random(0.5–1.0) × min(30 s × 2^(n−1), 60 min)`; reset when conne
 
 | On sign-out | |
 |---|---|
-| Closed / cleared from memory | database connection, capture store, photo metadata, query cache |
+| Locked (stays open, never closed; the key reference is released and every call is refused) | database connection |
+| Cleared from memory | capture store, photo metadata, query cache |
 | Kept | database, key, photos, drafts, outbox, registry entry |
 | Kept outside the database | language; Worker ID only while Remember is on (existing rules) |
 | Never at sign-out | any deletion. Purge is separate: after unlock and explicit confirmation (approved D7), not built here |
 
-Another worker gets another workspace and sees nothing of the first. An unsent queue waits until its owner signs in again **[D-12]**; the sign-out text must say so.
+A key change or wipe means: drain the queue, then restart the process (never `close()` while the app runs). Another worker gets another workspace and sees nothing of the first. **Decision 2026-12-02 (debug-only for now):** a different worker may sign in later in the same process; the first workspace's connection then stays open and locked, with its key held in native memory until the process ends. **Revisit before DB-2:** a release build may need "restart on workspace change". An unsent queue waits until its owner signs in again **[D-12]**; the sign-out text must say so.
 Backups: `allowBackup="false"` is set, but per Android's documentation (not tested here) on Android 12+ that does not by itself stop device-to-device transfer; add data-extraction rules that exclude databases and photos **[D-14]**.
+**Done in DB-1 (2026-12-02, owner-confirmed scope):** `res/xml/data_extraction_rules.xml` excludes the `database`, `file`, `sharedpref` and `external` domains for both cloud-backup and device-transfer, and the manifest points to it with `android:dataExtractionRules`. **Consequence for workers: unsent data does not move to a new phone** (the Keystore keys cannot be restored there either), so unsent records must be uploaded before a phone change. The sign-out and Help text must say so; that wording (with Sinhala and Tamil native review) comes with DB-2, when real unsent data exists. Not yet proven on a device: the rules only affect a real backup or transfer.
 
 ### 3.8 Migrations
 
@@ -353,7 +356,7 @@ Sizes are judgement: S up to 2 days, M 3–5, L more than 5. Each phase starts o
 | Phase | Scope | Tests | Exit criteria | Size |
 |---|---|---|---|---|
 | **DB-0** spike | section 1.10; upstream report if approved | device arms S0–S8 | all pass, written report; A2′ decision recorded | S–M |
-| **DB-1** foundation | containment in `OpSqliteDriver`; persistent registry (A4′); provisional debug-only gate and references; migration runner; data-extraction rules; dev integration entry (needs F-3 lifted) | unit: containment and hygiene, registry validation; migration suite; device: create, restart, reboot, upgrade, wrong key, Keystore level | workspace survives restart and reboot on the Redmi; A2′ accepted; release build has no fake | M |
+| **DB-1** foundation (in progress 2026-12-02; async registry port approved) | containment in `OpSqliteDriver`; persistent registry (A4′); provisional debug-only gate and references; migration runner; data-extraction rules; dev integration entry (needs F-3 lifted) | unit: containment and hygiene, registry validation; migration suite; device: create, restart, reboot, upgrade, wrong key, Keystore level | workspace survives restart and reboot on the Redmi; A2′ accepted; release build has no fake | M |
 | **DB-2** drafts and photos | `capture_draft`, `observation_photo`; restore action; `DraftStore`, `PhotoStore`; draft-aware cleanup; help text | unit with fakes and sql.js: resume from every step, corrupt and newer drafts, delete order; device: kill at each step, camera interrupted, disk full, EXIF check | AT-05 draft half: create offline, kill, resume with photos and location; no file lost | L |
 | **DB-3** outbox | `observation`, revisions, `outbox`, status view; submit; duplicate rule; real Sync Center and counters | every state transition; submit atomicity with injected failure; key stability; duplicate cases | queued records and Upload Status correct after kill; nothing can say Uploaded | M |
 | **DB-4** sync worker | worker against a **fake** transport; backoff; triggers; Retry | fake backend: each error class, duplicate delivery, crash between accept and commit; device: airplane-mode toggling, kill mid-upload, 500 synthetic records | zero duplicates and zero losses against an idempotent fake | M |
@@ -365,6 +368,8 @@ DB-3 to DB-5 build no release behaviour that claims an upload until DB-6.
 ---
 
 ## 5. Decisions needed
+
+**Recorded 2026-12-02 (owner):** approved as recommended: D-1 (containment b2), D-2 (done), D-5, D-6, D-7, D-14, D-18 (sections 3.1 to 3.8 provisional, local-only tables), D-19 (F-3 lifted for one debug-only integration entry). **D-3 not decided** (no upstream issue is filed or drafted). **D-4 not needed** (DB-0 was a conditional pass). The rows below keep the original wording.
 
 | # | Decision | Recommendation and why |
 |---|---|---|
