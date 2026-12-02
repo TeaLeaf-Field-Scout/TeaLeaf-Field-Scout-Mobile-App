@@ -91,3 +91,18 @@ Plan approved; in progress. Device checks use synthetic photos only (no people, 
 | Sinhala and Tamil wording of the new DB-2 strings (restart-required sign-in text, save-as-draft sign-out, Resume, Discard, Task not saved) | needs a native speaker | Open |
 | EXIF check: a real captured photo carries no GPS tag | needs the phone | Open |
 
+## Batch 8 Review Requests (2026-12-02)
+
+Built against a labelled fake service; nothing is sent anywhere (contract 8.28). Device checks use synthetic data and non-sensitive photos deleted afterwards.
+
+| Item | Why not automated | Status |
+|---|---|---|
+| Device checks in en, si and ta at font scale 1.0 and 1.3: the list, details with several items, revise with a flagged photo replaced by a REAL camera retake, the division-only block, stale refresh, withdrawn and superseded blocking with the draft and photos kept, "Revision Submitted" versus applied, the Back key | needs the phone | See docs/test-reports/BATCH_8_DEVICE_VERIFICATION.md |
+| The More row, the list, the details, the revise screen and the photo section: minimal layout from the design kit, **needs a design pass** (no Figma exists) | no Figma | Open |
+| Sinhala and Tamil wording of the Batch 8 strings (docs/i18n/NATIVE_REVIEW_BATCH8_STRINGS.md) | needs a native speaker | Open |
+| The revision draft is in memory only: it is lost when the app closes or on sign-out. Surviving a restart needs DB-3 (a draft row needs an owner column, a migration) | known gap | Open: DB-3 |
+| A queued revision is never sent: there is no transport and no approved endpoint (contract 8.28, C-27, C-28) | contract | Open |
+| The real shapes of the correction request, the image ids and the `RevisionApplied` event (everything in `src/features/corrections/types.ts` is ASSUMED) | contract | Open |
+| The original photos are server evidence and have no file on this phone, so the revise screen shows labelled tiles, not the images | contract (image delivery) | Open |
+| Whether a worker must replace a flagged photo before submitting (the app does not require it; only the whole-set count is checked) | product decision | Open |
+| After an app restart the files of a revision photo set are reported as orphan candidates by the start-up dry run (it deletes nothing) | by design until DB-3 | Open |
