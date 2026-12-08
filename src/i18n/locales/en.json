@@ -1028,7 +1028,32 @@
     "cachedTitle": "Showing saved drafts",
     "cachedBody": "Drafts were last refreshed {{when}}. They may be outdated.",
     "photosLabel": "Photos",
-    "summary": "Summary"
+    "summary": "Summary",
+    "rowTitle": "Observation draft",
+    "updatedAt": "Saved {{when}}",
+    "unreadableTitle": "Draft that cannot be opened",
+    "unreadableMeta": "Kept on this phone. It was saved by a newer version of the app, or its data is damaged.",
+    "missingPhotos": "Missing photo files",
+    "resume": "Resume",
+    "discard": "Discard draft",
+    "discardTitle": "Discard this draft?",
+    "discardBody": "The draft and its photos are removed from this phone. This cannot be undone.",
+    "discardConfirm": "Discard draft",
+    "discardKeep": "Keep draft",
+    "resumeSessionActive": "Finish or discard the observation in progress first. Only one observation can be open at a time.",
+    "resumeUnreadable": "This draft cannot be opened. It is kept on this phone.",
+    "resumeUnavailable": "Drafts are not available right now. Sign out and in again, or try later.",
+    "resumeFailed": "The draft could not be opened. Nothing was changed.",
+    "discardFailed": "The draft could not be discarded. Nothing was removed.",
+    "discardStorageFull": "The phone is full, so the draft could not be discarded. Nothing was removed.",
+    "saving": "Saving…",
+    "savedShort": "Saved on this phone",
+    "savedBody": "This observation is saved on this phone as a draft and can be resumed from Drafts. It is not submitted.",
+    "savingBody": "The latest changes are being saved on this phone. Wait for “Saved on this phone” before signing out or closing the app.",
+    "storageFullShort": "Not saved: the phone is full",
+    "storageFullBody": "There is not enough space on the phone to save this draft. Your entries stay in the app while it is open. Free some space and keep working; the app tries again.",
+    "failedShort": "Not saved: saving failed",
+    "failedBody": "The latest changes could not be saved. Your entries stay in the app while it is open. The app tries again at the next change."
   },
   "draftDetails": {
     "unavailableTitle": "Draft not available",
@@ -1177,6 +1202,19 @@
       "add": "Add a photo",
       "removeOriginalBody": "Leave this photo out of the new revision? The original stays on record.",
       "removeNewBody": "Remove this new photo? The photo file is deleted from this phone."
+    }
+  },
+  "localData": {
+    "signOut": {
+      "title": "Sign out and keep your draft",
+      "body": "Your observation will be saved on this phone as a draft. After you sign in again you can resume it from Drafts.",
+      "confirm": "Save as draft & sign out",
+      "failedTitle": "The draft could not be saved",
+      "failedBody": "You are still signed in and nothing was removed. Free some space on the phone or try again."
+    },
+    "restartRequired": {
+      "title": "Restart the app to continue",
+      "body": "This phone is already set up for another account. Close the app completely, open it again, then sign in."
     }
   }
 }
