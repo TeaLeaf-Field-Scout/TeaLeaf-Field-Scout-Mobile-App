@@ -30,15 +30,17 @@ registerNativePhotoCheckPort(setCapturePorts);
 // Real online/offline state. It makes no network request of its own (docs/CONNECTIVITY.md).
 registerNetInfoConnectivityPort();
 
-// BUG-03: a read-only DRY RUN that logs which staged photos nothing references. It deletes, moves and changes nothing, and it
-// does not wait: start-up is not delayed.
-runStartupStagingDryRun();
-
 // DEBUG builds only (decision D-6): turns local draft persistence on, with the synthetic debug workspace. It turns the
 // persistence flag on FIRST and synchronously, so photo files are deleted draft-aware from the very start (a release bundle
 // drops this branch, and the flag cannot be turned on in a release build anyway).
+// In a debug build the installer also starts the dry run once the draft stores are known (it needs the photo rows to tell a draft's
+// file from an orphan); in a release build the plain call below does.
 if (__DEV__) {
   require('./src/dev/db/installPersistence').installDebugPersistence();
+} else {
+  // BUG-03: a read-only DRY RUN that logs which staged photos nothing references. It deletes, moves and changes nothing, and it
+  // does not wait: start-up is not delayed.
+  runStartupStagingDryRun();
 }
 
 AppRegistry.registerComponent(appName, () => App);

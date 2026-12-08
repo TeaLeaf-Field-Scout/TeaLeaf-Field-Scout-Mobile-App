@@ -42,7 +42,7 @@ export interface LoginScreenProps {
   testID?: string;
 }
 
-type Status = 'idle' | 'loading' | 'failed' | 'unavailable';
+type Status = 'idle' | 'loading' | 'failed' | 'unavailable' | 'restartRequired';
 
 /**
  * Login (Figma 353:12075 Online, 353:12126 Offline, and the Validation,
@@ -112,7 +112,7 @@ export function LoginScreen({
 
   // Tagline size step, decided by measurement: start at the original sizes, step down (never up) until the page fits without
   // scrolling. The step resets to 0 only when the window, font scale, language, offline state or a banner changes.
-  const bannerShown = offline || status === 'failed' || status === 'unavailable';
+  const bannerShown = offline || status === 'failed' || status === 'unavailable' || status === 'restartRequired';
   const fitKey = `${winW}|${winH}|${fontScale}|${language}|${bannerShown}`;
   const [fit, setFit] = useState({ key: fitKey, step: 0 });
   if (fit.key !== fitKey) {
@@ -148,7 +148,7 @@ export function LoginScreen({
       firstConnectivity.current = false;
       return;
     }
-    setStatus(current => (current === 'failed' || current === 'unavailable' ? 'idle' : current));
+    setStatus(current => (current === 'failed' || current === 'unavailable' || current === 'restartRequired' ? 'idle' : current));
   }, [connectivity]);
 
   const loading = status === 'loading';
@@ -188,7 +188,7 @@ export function LoginScreen({
       setStatus('idle');
       return;
     }
-    setStatus(result.kind === 'failed' ? 'failed' : 'unavailable');
+    setStatus(result.kind === 'failed' ? 'failed' : result.kind === 'restartRequired' ? 'restartRequired' : 'unavailable');
   };
 
   const banner =
@@ -198,6 +198,13 @@ export function LoginScreen({
         tone="error"
         title={t('auth.login.failedTitle')}
         body={t('auth.login.failedBody')}
+      />
+    ) : status === 'restartRequired' ? (
+      <InlineMessage
+        testID={`${testID}-restart-required`}
+        tone="warning"
+        title={t('localData.restartRequired.title')}
+        body={t('localData.restartRequired.body')}
       />
     ) : status === 'unavailable' ? (
       <InlineMessage

@@ -92,7 +92,12 @@ export type FailureReason =
   /** A migration failed and was rolled back; the workspace is left as it was. */
   | 'MIGRATION_FAILED'
   /** The persistent registry is unreadable, newer than this app, or cannot be written. Never read as "no workspaces". */
-  | 'REGISTRY_UNAVAILABLE';
+  | 'REGISTRY_UNAVAILABLE'
+  /**
+   * DB-2 ruling D2-2: this process already opened another workspace (another worker or company). Its connection stays open
+   * and locked until the process ends, so a second workspace is refused until the app is restarted. Nothing was changed.
+   */
+  | 'RESTART_REQUIRED';
 
 export interface Failure {
   ok: false;
@@ -192,6 +197,8 @@ export class WorkspaceManager {
    * when the same workspace is unlocked again.
    */
   private readonly opened = new Map<string, SqlCipherDatabase>();
+  /** The first workspace this process unlocked (D2-2). A different workspace is refused with RESTART_REQUIRED. */
+  private firstUnlocked: WorkspaceId | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(deps: WorkspaceManagerDeps) {
@@ -737,6 +744,10 @@ export class WorkspaceManager {
       return denied;
     }
 
+    if (this.firstUnlocked !== null && this.firstUnlocked !== workspaceId) {
+      return { ok: false, reason: 'RESTART_REQUIRED', workspaceId };
+    }
+
     const stored = await this.keyStore.readKey(workspaceId, record.generation);
     if (stored.status === 'missing') {
       await this.setState(record, 'LOCKED_KEY_MISSING');
@@ -804,6 +815,7 @@ export class WorkspaceManager {
       if (migrated.status !== 'ok') {
         key = null;
         this.opened.set(cacheKey, database); // it ran work: lock and keep it, never close it
+        this.firstUnlocked ??= workspaceId;
         await database.lock();
         return {
           ok: false,
@@ -834,6 +846,7 @@ export class WorkspaceManager {
       },
     };
     this.opened.set(cacheKey, database);
+    this.firstUnlocked ??= workspaceId;
     return { ok: true, workspaceId, generation: record.generation, database };
   }
 

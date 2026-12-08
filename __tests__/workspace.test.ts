@@ -633,15 +633,20 @@ describe('Unlock, lock and switching', () => {
     expect((await kit.registry.get(workspaceId, 1))).toMatchObject({ unsyncedCount: 7, lastUsedAt: kit.now.value, state: 'ACTIVE' });
   });
 
-  test('switching locks the previous workspace (never closes it); there is one active workspace at a time', async () => {
+  test('a second workspace is refused with RESTART_REQUIRED (D2-2): the first stays unlocked and usable, nothing is changed, and it unlocks again after a lock', async () => {
     const kit = await createKit();
     const a = await createWorkspace(kit, REFS_A);
     const b = await createWorkspace(kit, REFS_B);
     const first = ok(await kit.manager.unlock(REFS_A));
-    const second = ok(await kit.manager.unlock(REFS_B));
-    expect(kit.manager.activeWorkspace()).toEqual({ workspaceId: b.workspaceId, generation: 1 });
-    await expect(first.database.execute('SELECT 1')).rejects.toMatchObject({ code: 'LOCKED' });
-    expect((await second.database.execute('SELECT company_ref FROM db_identity')).rows).toEqual([{ company_ref: REFS_B.companyRef }]);
+    const refused = fail(await kit.manager.unlock(REFS_B));
+    expect(refused).toMatchObject({ reason: 'RESTART_REQUIRED', workspaceId: b.workspaceId });
+    expect(kit.manager.activeWorkspace()).toEqual({ workspaceId: a.workspaceId, generation: 1 });
+    expect((await first.database.execute('SELECT company_ref FROM db_identity')).rows).toEqual([{ company_ref: REFS_A.companyRef }]);
+    // Locked, the process still refuses B (the first connection stays open until the process ends) and still allows A.
+    await kit.manager.lock();
+    expect(fail(await kit.manager.unlock(REFS_B))).toMatchObject({ reason: 'RESTART_REQUIRED' });
+    expect(kit.manager.activeWorkspace()).toBeNull();
+    ok(await kit.manager.unlock(REFS_A));
     expect(a.workspaceId).not.toBe(b.workspaceId);
   });
 
@@ -715,12 +720,12 @@ describe('Unlock, lock and switching', () => {
     const kit = await createKit();
     await createWorkspace(kit, REFS_A);
     await createWorkspace(kit, REFS_B);
-    const results = await Promise.all([kit.manager.unlock(REFS_A), kit.manager.unlock(REFS_B), kit.manager.lock(), kit.manager.unlock(REFS_A)]);
+    const results = await Promise.all([kit.manager.unlock(REFS_A), kit.manager.unlock(REFS_A), kit.manager.lock(), kit.manager.unlock(REFS_A)]);
     expect(results[0]).toMatchObject({ ok: true });
     expect(results[1]).toMatchObject({ ok: true });
     expect(kit.manager.activeWorkspace()).not.toBeNull();
-    // Both workspaces stay open for the life of the process (DB-0 containment); only one is usable.
-    expect(kit.driver.connections.filter(c => !c.closed).length).toBe(2);
+    // The workspace stays open for the life of the process (DB-0 containment); the other workspace was never opened here.
+    expect(kit.driver.connections.filter(c => !c.closed).length).toBe(1);
   });
 });
 

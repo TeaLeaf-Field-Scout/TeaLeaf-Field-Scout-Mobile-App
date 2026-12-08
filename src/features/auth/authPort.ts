@@ -24,7 +24,12 @@ export type SignInResult =
   /** The adapter rejected the Worker ID or password. */
   | { kind: 'failed' }
   /** No authentication is available in this build. */
-  | { kind: 'unavailable' };
+  | { kind: 'unavailable' }
+  /**
+   * The sign-in was accepted but this phone is already set up for another worker in this process (DB-2 ruling D2-2): the app
+   * must be closed and opened again. Produced by the auth store, never by an adapter. The worker is NOT signed in.
+   */
+  | { kind: 'restartRequired' };
 
 export interface AuthAdapter {
   signIn(request: SignInRequest): Promise<SignInResult>;

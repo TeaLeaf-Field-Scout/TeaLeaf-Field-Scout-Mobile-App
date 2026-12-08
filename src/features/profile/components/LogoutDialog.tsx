@@ -6,7 +6,8 @@ import { AppText } from '../../../components/common/AppText';
 import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { borderWidth, colors, elevation, radius, semanticSpacing, spacing } from '../../../theme';
 import { useAuthStore } from '../../auth/authStore';
-import { discardCaptureSession, useCaptureState } from '../../observations/capture/useCaptureSession';
+import { canKeepDraftOnSignOut, saveActiveDraftNow } from '../../observations/capture/draftPersistence';
+import { discardCaptureSession, resetCaptureSession, useCaptureState } from '../../observations/capture/useCaptureSession';
 import { useHasUnsentWork } from '../../sync/localWork';
 import type { UnsentCount } from '../profileInfo';
 import { unsentLineText } from '../unsentText';
@@ -33,7 +34,11 @@ export interface LogoutDialogProps {
  * database, and this dialog adds no storage or clean-up. The root navigator then
  * swaps the signed-in screens for the sign-in flow, so Back cannot return to the app.
  *
- * ACTIVE OBSERVATION. While an in-memory observation exists (nothing is saved as a draft: it would be lost), the dialog warns of
+ * ACTIVE OBSERVATION WITH THE DATABASE AVAILABLE (DB-2 step 8, ruling D2-3). The observation is kept: "Save as draft & sign out"
+ * saves it (the sign-out waits for the commit) and then signs out; it comes back from Drafts after the next sign-in. If the save
+ * does not commit (disk full, a failure, no database) the worker stays signed in with a message and nothing is removed.
+ * ACTIVE OBSERVATION WITHOUT THE DATABASE (a release build, a locked workspace). Nothing can be saved, so the screen never
+ * says "saved": while an in-memory observation exists (nothing is saved as a draft: it would be lost), the dialog warns of
  * that instead. "Continue Observation", the scrim and Back keep the session untouched. "Discard Observation & Sign Out" only moves
  * to a second, explicit confirmation; only that confirmation signs out and then discards the session (`discardCaptureSession`,
  * the same action as the Discard dialog, which also releases its staged photos). No draft is created.
@@ -49,7 +54,10 @@ export function LogoutDialog({ visible, onCancel, unsent, testID = 'logout-dialo
   const unsentLine = unsentLineText(t, unsent);
   const [failed, setFailed] = useState(false);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [draftFailed, setDraftFailed] = useState(false);
   const activeObservation = useCaptureState().kind === 'active';
+  // Only when real stores are registered: otherwise nothing could be saved and the old "Discard" wording stays.
+  const canKeepDraft = activeObservation && canKeepDraftOnSignOut();
   // Task entries and queued submissions live in memory only: signing out deletes them (`features/sync/localWork.ts`).
   const unsentWork = useHasUnsentWork();
   const atRisk = activeObservation || unsentWork;
@@ -59,6 +67,7 @@ export function LogoutDialog({ visible, onCancel, unsent, testID = 'logout-dialo
     if (visible) {
       submitting.current = false;
       setFailed(false);
+      setDraftFailed(false);
       setConfirmingDiscard(false);
     }
   }, [visible]);
@@ -80,10 +89,35 @@ export function LogoutDialog({ visible, onCancel, unsent, testID = 'logout-dialo
     }
   };
 
-  const warnTitle = activeObservation
+  const saveDraftAndSignOut = async () => {
+    if (submitting.current) {
+      return;
+    }
+    submitting.current = true;
+    setDraftFailed(false);
+    try {
+      // Nothing is signed out unless the draft is safely saved (or there was nothing to save).
+      if (!(await saveActiveDraftNow())) {
+        submitting.current = false;
+        setDraftFailed(true);
+        return;
+      }
+      signOut();
+      resetCaptureSession(); // a reset KEEPS the draft; only the explicit Discard removes one
+    } catch {
+      submitting.current = false;
+      setFailed(true);
+    }
+  };
+
+  const warnTitle = canKeepDraft
+    ? t('localData.signOut.title')
+    : activeObservation
     ? t(confirmingDiscard ? 'profile.logoutDiscardTitle' : 'profile.logoutActiveTitle')
     : t(confirmingDiscard ? 'profile.logoutUnsentWorkConfirmTitle' : 'profile.logoutUnsentWorkTitle');
-  const warnBody = activeObservation
+  const warnBody = canKeepDraft
+    ? t('localData.signOut.body')
+    : activeObservation
     ? t(confirmingDiscard ? 'profile.logoutDiscardBody' : 'profile.logoutActiveBody')
     : t('profile.logoutUnsentWorkBody');
   const keepLabel = activeObservation ? t('profile.logoutContinue') : t('profile.logoutStay');
@@ -120,7 +154,20 @@ export function LogoutDialog({ visible, onCancel, unsent, testID = 'logout-dialo
           {failed ? (
             <InlineMessage testID={`${testID}-failed`} tone="error" title={t('profile.logoutFailed')} />
           ) : null}
-          {atRisk ? (
+          {draftFailed ? (
+            <InlineMessage
+              testID={`${testID}-draft-failed`}
+              tone="error"
+              title={t('localData.signOut.failedTitle')}
+              body={t('localData.signOut.failedBody')}
+            />
+          ) : null}
+          {canKeepDraft ? (
+            <View style={styles.actions}>
+              <Button testID={`${testID}-save-draft`} variant="primary" label={t('localData.signOut.confirm')} fullWidth onPress={saveDraftAndSignOut} />
+              <Button testID={`${testID}-cancel`} variant="secondary" label={keepLabel} fullWidth onPress={onCancel} />
+            </View>
+          ) : atRisk ? (
             <View style={styles.actions}>
               <Button testID={`${testID}-cancel`} variant="primary" label={keepLabel} fullWidth onPress={onCancel} />
               {confirmingDiscard ? (

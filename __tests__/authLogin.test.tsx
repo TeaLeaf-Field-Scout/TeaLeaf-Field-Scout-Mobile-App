@@ -10,6 +10,7 @@ import type { AuthAdapter, SignInResult } from '../src/features/auth/authPort';
 import { useAuthStore } from '../src/features/auth/authStore';
 import { LoginScreen } from '../src/features/auth/screens/LoginScreen';
 import { useAppStore } from '../src/store';
+import { setSignInGate } from '../src/features/auth/signInGate';
 import { byTestId, createTestRenderer } from '../test-utils/render';
 import {
   hasTestId,
@@ -520,5 +521,31 @@ describe('Login: a stale sign-in status is cleared when the connection changes',
     await ReactTestRenderer.act(() => setConnectivity('offline'));
     expect(inputById(r, 'login-worker-id').props.value).toBe('W-9');
     expect(inputById(r, 'login-password').props.value).toBe('pw-9');
+  });
+});
+
+describe('Login: a different workspace than the first of this process (DB-2 ruling D2-2)', () => {
+  test('the worker is not signed in and is told to restart the app, in every language', async () => {
+    setSignInGate(async () => 'restartRequired');
+    const setConnectivity = useSimulatedConnectivity();
+    try {
+      for (const lang of ['en', 'si', 'ta'] as const) {
+        await ReactTestRenderer.act(async () => {
+          await i18n.changeLanguage(lang);
+        });
+        setConnectivity('online');
+        setAuthAdapter(adapter(async () => ({ kind: 'success' })));
+        const r = await render();
+        await fill(r);
+        await press(r, 'login-sign-in');
+        expect(hasTestId(r, 'login-restart-required')).toBe(true);
+        expect(leafTexts(r)).toContain(tr(lang)('localData.restartRequired.title'));
+        expect(leafTexts(r)).toContain(tr(lang)('localData.restartRequired.body'));
+        expect(useAuthStore.getState().signedIn).toBe(false);
+        await t.unmountAll();
+      }
+    } finally {
+      setSignInGate(null);
+    }
   });
 });

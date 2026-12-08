@@ -13,7 +13,10 @@ jest.mock('../src/dev/db/debugRuntime', () => ({
 import { createDraftAutosave } from '../src/features/observations/capture/draftAutosave';
 import { createDebugRuntime } from '../src/dev/db/debugRuntime';
 import { installDebugPersistence } from '../src/dev/db/installPersistence';
+import { currentPhotoWorkspace, setPhotoWorkspace } from '../src/services/camera/photoFolder';
 import { deleteStagedPhotoFile } from '../src/services/camera/photoFiles';
+import { runSignInGate, setSignInGate } from '../src/features/auth/signInGate';
+import { lockWorkspaceSession, setWorkspaceSession, unlockWorkspaceSession } from '../src/services/workspaceRuntime/workspaceSession';
 import { getDraftStore, getPhotoStore, setDraftStores, unavailableDraftStore, unavailablePhotoStore } from '../src/services/drafts/draftStoreHolder';
 import { isPersistenceEnabled, setPersistenceEnabled } from '../src/services/drafts/persistenceFlag';
 import type { KeyValueStore } from '../src/services/workspace/PersistentWorkspaceRegistry';
@@ -56,6 +59,9 @@ afterEach(() => {
   setDev(true);
   setPersistenceEnabled(false);
   setDraftStores(null);
+  setWorkspaceSession(null);
+  setSignInGate(null);
+  setPhotoWorkspace(null);
 });
 
 describe('a release build can never turn persistence on', () => {
@@ -159,24 +165,73 @@ describe('the debug installer (fake engine)', () => {
     expect(await pending).toBe('ready');
   });
 
-  test('it opens the synthetic workspace, registers the stores, and a second start finds the same workspace', async () => {
+  test('it registers the workspace session but opens NOTHING: the app starts signed out, so no key sits in memory behind the sign-in screen', async () => {
     const { runtime } = await debugRuntime();
     expect(await installDebugPersistence()).toBe('ready');
-    expect(getDraftStore()).not.toBe(unavailableDraftStore);
+    expect(runtime.manager.activeWorkspace()).toBeNull();
+    expect(getDraftStore()).toBe(unavailableDraftStore);
+    expect(currentPhotoWorkspace()).toBeNull();
+    expect((await runtime.manager.listWorkspaces()).length).toBe(0);
+  });
+
+  test('sign-in opens the synthetic workspace (created the first time), points the photo folder and the stores at it; sign-out locks it and clears both; the next sign-in finds the same workspace', async () => {
+    const { runtime } = await debugRuntime();
+    await installDebugPersistence();
+    expect(await unlockWorkspaceSession()).toEqual({ status: 'ready' });
     const first = runtime.manager.activeWorkspace();
     expect(first).not.toBeNull();
-    // "Restart": the same registry, key store and files; the manager is a new one, so the first is locked out of the way.
-    await runtime.manager.lock();
-    setDraftStores(null);
-    expect(await installDebugPersistence()).toBe('ready');
+    expect(getDraftStore()).not.toBe(unavailableDraftStore);
+    expect(currentPhotoWorkspace()).toBe(first?.workspaceId);
+
+    await lockWorkspaceSession();
+    expect(runtime.manager.activeWorkspace()).toBeNull();
+    expect(getDraftStore()).toBe(unavailableDraftStore);
+    expect(getPhotoStore()).toBe(unavailablePhotoStore);
+    expect(currentPhotoWorkspace()).toBeNull();
+
+    expect(await unlockWorkspaceSession()).toEqual({ status: 'ready' });
     expect(runtime.manager.activeWorkspace()?.workspaceId).toBe(first?.workspaceId); // not a new workspace
     expect((await runtime.manager.listWorkspaces()).length).toBe(1);
   });
 
+  test('a lock deletes nothing: the files of a draft stay and the stores simply become unavailable (rule R4)', async () => {
+    await debugRuntime();
+    await installDebugPersistence();
+    await unlockWorkspaceSession();
+    const fs = new FakeCameraFs();
+    fs.stage('ph_k_1.jpg');
+    const path = fs.pathOf('ph_k_1.jpg'); // in the workspace folder, which the lock leaves alone
+    await lockWorkspaceSession();
+    expect(fs.files.has(path)).toBe(true);
+    expect(fs.unlinked).toEqual([]);
+    expect(getPhotoStore()).toBe(unavailablePhotoStore); // a later delete asks this store and is refused (draftAwareCleanup, "database locked")
+  });
+
+  test('the installer registers the sign-in gate: a successful sign-in opens the workspace, and only "restartRequired" blocks it', async () => {
+    const { runtime } = await debugRuntime();
+    await installDebugPersistence();
+    expect(await runSignInGate()).toBe('allow');
+    expect(runtime.manager.activeWorkspace()).not.toBeNull();
+    jest.spyOn(runtime.manager, 'unlock').mockResolvedValue({ ok: false, reason: 'RESTART_REQUIRED' });
+    expect(await runSignInGate()).toBe('restartRequired');
+    jest.spyOn(runtime.manager, 'unlock').mockResolvedValue({ ok: false, reason: 'UNREADABLE' });
+    expect(await runSignInGate()).toBe('allow'); // a database problem never blocks the sign-in
+  });
+
+  test('another workspace than the first of this process: restartRequired, and nothing is registered', async () => {
+    const { runtime } = await debugRuntime();
+    await installDebugPersistence();
+    jest.spyOn(runtime.manager, 'unlock').mockResolvedValue({ ok: false, reason: 'RESTART_REQUIRED' });
+    expect(await unlockWorkspaceSession()).toEqual({ status: 'restartRequired' });
+    expect(getDraftStore()).toBe(unavailableDraftStore);
+    expect(currentPhotoWorkspace()).toBeNull();
+  });
+
   test('a database that cannot be opened leaves the stores unavailable: nothing is saved and nothing is deleted', async () => {
     const { runtime } = await debugRuntime();
+    await installDebugPersistence();
     jest.spyOn(runtime.manager, 'unlock').mockResolvedValue({ ok: false, reason: 'UNREADABLE' });
-    expect(await installDebugPersistence()).toBe('unavailable');
+    expect(await unlockWorkspaceSession()).toEqual({ status: 'unavailable' });
     expect(isPersistenceEnabled()).toBe(true); // flag stays on: no unguarded delete after a failed open
     expect(getPhotoStore()).toBe(unavailablePhotoStore);
     const fs = new FakeCameraFs();
@@ -184,9 +239,10 @@ describe('the debug installer (fake engine)', () => {
     expect(await deleteStagedPhotoFile(fs, fs.uriOf('ph_g_2.jpg'))).toBe(false);
   });
 
-  test('a runtime that cannot be created is reported as unavailable, never thrown', async () => {
+  test('a runtime that cannot be created is reported as unavailable at sign-in, never thrown', async () => {
     mockRuntime.current = null; // getDebugRuntime throws
-    expect(await installDebugPersistence()).toBe('unavailable');
+    expect(await installDebugPersistence()).toBe('ready');
+    expect(await unlockWorkspaceSession()).toEqual({ status: 'unavailable' });
     expect(isPersistenceEnabled()).toBe(true);
   });
 });

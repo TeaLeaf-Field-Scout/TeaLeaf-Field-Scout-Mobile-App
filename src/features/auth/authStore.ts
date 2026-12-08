@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { requestOfflineUnlock, requestSignIn } from './authPort';
+import { runSignInGate } from './signInGate';
 import type { SignInRequest, SignInResult } from './authPort';
 
 /**
@@ -40,44 +41,52 @@ const initial = {
   rememberedWorkerId: '',
 };
 
-export const useAuthStore = create<AuthState>((set, get) => ({
-  ...initial,
-
-  setRememberMe: value =>
-    set(state => ({
-      rememberMe: value,
-      rememberedWorkerId: value ? state.rememberedWorkerId : '',
-    })),
-
-  rememberWorkerId: workerId => {
-    if (get().rememberMe) {
-      set({ rememberedWorkerId: workerId });
+export const useAuthStore = create<AuthState>((set, get) => {
+  /**
+   * An accepted sign-in passes the sign-in gate first (DB-2 step 8; `signInGate.ts`, which opens the worker's local workspace in a
+   * debug build). If this process already opened a different workspace the worker is NOT signed in and is told to restart the
+   * app. Any other trouble never blocks the sign-in: drafts are simply unavailable.
+   */
+  const enter = async (result: SignInResult): Promise<SignInResult> => {
+    if ((await runSignInGate()) === 'restartRequired') {
+      return { kind: 'restartRequired' };
     }
-  },
-
-  hydrateRememberedWorkerId: workerId => {
-    if (get().rememberedWorkerId === '' && workerId.trim() !== '') {
-      set({ rememberMe: true, rememberedWorkerId: workerId.trim() });
-    }
-  },
-
-  signIn: async request => {
-    const result = await requestSignIn(request);
-    if (result.kind === 'success') {
-      set({ signedIn: true });
-    }
+    set({ signedIn: true });
     return result;
-  },
+  };
+  return {
+    ...initial,
 
-  unlockOffline: async () => {
-    const result = await requestOfflineUnlock();
-    if (result.kind === 'success') {
-      set({ signedIn: true });
-    }
-    return result;
-  },
+    setRememberMe: value =>
+      set(state => ({
+        rememberMe: value,
+        rememberedWorkerId: value ? state.rememberedWorkerId : '',
+      })),
 
-  signOut: () => set({ signedIn: false }),
+    rememberWorkerId: workerId => {
+      if (get().rememberMe) {
+        set({ rememberedWorkerId: workerId });
+      }
+    },
 
-  reset: () => set({ ...initial }),
-}));
+    hydrateRememberedWorkerId: workerId => {
+      if (get().rememberedWorkerId === '' && workerId.trim() !== '') {
+        set({ rememberMe: true, rememberedWorkerId: workerId.trim() });
+      }
+    },
+
+    signIn: async request => {
+      const result = await requestSignIn(request);
+      return result.kind === 'success' ? enter(result) : result;
+    },
+
+    unlockOffline: async () => {
+      const result = await requestOfflineUnlock();
+      return result.kind === 'success' ? enter(result) : result;
+    },
+
+    signOut: () => set({ signedIn: false }),
+
+    reset: () => set({ ...initial }),
+  };
+});

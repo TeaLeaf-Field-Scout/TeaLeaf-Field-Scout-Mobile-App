@@ -202,6 +202,8 @@ describe('production safety', () => {
       'CaptureStepScreens.tsx',
       // The captured photos review route (Camera module, C6.7) reads the session's photos and removes one.
       'CapturedPhotosRoute.tsx',
+      // Resume and Discard of a saved draft (DB-2 step 9, owner-approved) are explicit actions on the capture session; the Draft details screen only calls them.
+      'DraftDetailsScreen.tsx',
       'LocationPreviewMap.tsx',
       'LocationStep.tsx',
       // Sign-out safety (Batch 3, BUG-12): the shared sign-out dialog asks whether an observation is in progress and discards it only on explicit confirmation.
@@ -212,6 +214,8 @@ describe('production safety', () => {
       // The Map tab's details card reads the evidence type and the accuracy class (display only).
       'MapDetailsCard.tsx',
       'MapLocationPanel.tsx',
+      // The save-status notice (DB-2 step 9): "Saved on this phone" only after a committed autosave; moved out of captureWizard.tsx, which must not mention drafts.
+      'SaveStatusNotice.tsx',
       // The camera capture sink (Camera module, C6.1) delivers a captured photo into the session.
       'cameraCaptureSink.ts',
       'captureWizard.tsx',
@@ -219,9 +223,13 @@ describe('production safety', () => {
       'detailsFormModel.ts',
       // The Step 4 review text (Disease & Symptoms, phase 5) turns the pure validation and summary results into words.
       'detailsReviewText.ts',
+      // The DEBUG-only draft device hooks (DB-2 step 10) start a synthetic observation and read its save status; they are loaded through the guarded require of the database panel only.
+      'draftDevActions.ts',
       // The start-up orphan DRY RUN reads the session's photo uris to know which staged photos are referenced; it only reports.
       // The DEBUG-only persistence installer (DB-2 step 6) starts the draft autosave; index.js loads it under __DEV__ only (persistenceFlagRelease test).
       'installPersistence.ts',
+      // Sign-out (DB-2 step 8): after the in-memory Task photos are deleted it lets the pending draft saves of the observation finish, then locks the workspace.
+      'localWork.ts',
       'revisionPhotos.ts',
       'startupStagingScan.ts',
       // The Task completion photo set (Batch 7): a second instance of the capture reducer, kept with the camera module.
