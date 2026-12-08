@@ -1,3 +1,5 @@
+import { isValidCapturedAt, PHOTO_FILE_NAME_PATTERN, PHOTO_ID_PATTERN } from '../camera/photoNames';
+
 /**
  * Types and rules shared by every DraftStore and PhotoStore implementation (DB-2).
  *
@@ -130,10 +132,10 @@ export interface PhotoStore {
   deleteIfUnreferenced(fileName: string, deleteFile: () => Promise<boolean>): Promise<DeleteOutcome>;
 }
 
-export const PHOTO_FILE_NAME = /^[A-Za-z0-9_-]{1,64}\.jpg$/;
+export const PHOTO_FILE_NAME = PHOTO_FILE_NAME_PATTERN;
 const ID = /^[A-Za-z0-9-]{8,64}$/;
 /** A photo id is whatever the capture pipeline made (`ph_<time>_<random>`), so underscores are allowed. */
-const PHOTO_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const PHOTO_ID = PHOTO_ID_PATTERN;
 const MAX_SESSION_JSON = 1_000_000;
 
 const isInt = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value);
@@ -145,7 +147,7 @@ export function photoProblem(photo: PersistedPhoto | NewPhoto): string | null {
   if (!isInt(photo.sizeBytes) || photo.sizeBytes < 0) return 'size';
   if (!isInt(photo.width) || photo.width < 0 || !isInt(photo.height) || photo.height < 0) return 'dimensions';
   if (typeof photo.mime !== 'string' || photo.mime === '') return 'mime';
-  if (!isInt(photo.capturedAt) || photo.capturedAt < 0) return 'capturedAt';
+  if (!isValidCapturedAt(photo.capturedAt)) return 'capturedAt';
   if (photo.orientation !== null && !isInt(photo.orientation)) return 'orientation';
   if (photo.fileState !== 'present' && photo.fileState !== 'missing') return 'file state';
   for (const text of [photo.qualityJson, photo.manualCheckJson, photo.sha256, photo.thumbName]) {

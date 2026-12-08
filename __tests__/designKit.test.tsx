@@ -432,6 +432,8 @@ describe('Design Kit stays out of production code', () => {
       'demoAuthAdapter.ts',
       'demoConnectivity.ts',
       'demoRecovery.ts',
+      // DB-2 step 10: the debug-only device hooks for the draft and photo stores (counts, 100 autosaves, integrity, storage-full injection, photo-file consistency).
+      'draftDevActions.ts',
       'installAuthDemo.ts',
       // Dashboard D3: the development-only Home sample installer (loaded only by HomeScreen, behind __DEV__).
       'installHomeSample.ts',

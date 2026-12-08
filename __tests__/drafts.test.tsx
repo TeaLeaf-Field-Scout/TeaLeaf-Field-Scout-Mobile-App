@@ -270,9 +270,12 @@ describe('what the screens must NOT offer', () => {
     }
   });
 
-  test('the screens contain no delete, save or resume code', () => {
+  // DB-2 step 9 (owner-approved): the Drafts screens may call exactly two explicit actions, Resume and Discard (with a confirmation). Nothing else.
+  const ALLOWED_ACTIONS = /\b(resumeDraft|discardSavedDraft)\(/g;
+
+  test('the screens contain no delete, save or resume code beyond the two named actions (resumeDraft, discardSavedDraft)', () => {
     for (const file of ['DraftsScreen.tsx', 'DraftDetailsScreen.tsx']) {
-      const text = code(fs.readFileSync(srcFile('features', 'drafts', 'screens', file), 'utf8'));
+      const text = code(fs.readFileSync(srcFile('features', 'drafts', 'screens', file), 'utf8')).replace(ALLOWED_ACTIONS, 'allowedAction(');
       expect(text).not.toMatch(/\b(delete|remove|save|resume|restore|hydrate)[A-Z]?\w*\s*\(/);
       expect(text).not.toMatch(/Continue editing|Delete draft/);
     }
@@ -308,7 +311,11 @@ describe('honesty', () => {
 });
 
 describe('translations', () => {
-  const KEYS = ['unavailableTitle', 'unavailableBody', 'loading', 'emptyTitle', 'emptyBody', 'errorTitle', 'errorBody', 'retry', 'badge', 'badgeSpoken', 'localId', 'lastEdited', 'cachedTitle', 'cachedBody', 'photosLabel', 'summary'];
+  const KEYS = ['unavailableTitle', 'unavailableBody', 'loading', 'emptyTitle', 'emptyBody', 'errorTitle', 'errorBody', 'retry', 'badge', 'badgeSpoken', 'localId', 'lastEdited', 'cachedTitle', 'cachedBody', 'photosLabel', 'summary',
+    // DB-2 step 9 (Drafts with real data, Resume and Discard, save status):
+    'rowTitle', 'updatedAt', 'unreadableTitle', 'unreadableMeta', 'missingPhotos', 'resume', 'discard', 'discardTitle', 'discardBody', 'discardConfirm', 'discardKeep',
+    'resumeSessionActive', 'resumeUnreadable', 'resumeUnavailable', 'resumeFailed', 'discardFailed', 'discardStorageFull', 'saving', 'savedShort', 'savedBody', 'savingBody',
+    'storageFullShort', 'storageFullBody', 'failedShort', 'failedBody'];
   const REMOVED = ['delete', 'deleteTitle', 'deleteBody', 'keep', 'deleteFailedTitle', 'deleteFailedBody', 'currentStep', 'detailTitle', 'openDraft'];
   const holes = (s: string) => (s.match(/\{\{\w+\}\}/g) ?? []).sort().join(',');
 

@@ -5,7 +5,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../../components/buttons/Button';
 import { AppText } from '../../../components/common/AppText';
-import { InfoSheet } from '../../../components/disclosure/InfoSheet';
 import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { AppBar } from '../../../components/navigation/AppBar';
 import type { RootStackParamList } from '../../../navigation/types';
@@ -13,6 +12,7 @@ import { colors, spacing } from '../../../theme';
 import { AuthLayout } from '../../auth/components/AuthLayout';
 import { dispatchCapture, getCaptureState, startCaptureSession, useCaptureState } from '../capture/useCaptureSession';
 import { CAPTURE_STEPS } from '../capture/session';
+import { NotSavedNotice } from './SaveStatusNotice';
 import type { CaptureStep } from '../capture/session';
 
 /**
@@ -62,6 +62,30 @@ export function beginObservation(
       return;
     }
     navigation.navigate(CAPTURE_STEP_ROUTES.location);
+    return;
+  }
+  navigation.navigate(CAPTURE_STEP_ROUTES[step as WizardStep]);
+}
+
+/**
+ * Opens an observation that was just brought back (Resume on the Drafts screens) at the step it was saved on: the route of that step,
+ * with the step left exactly as it is. It does NOT go through the Capture tab's Start screen, because that screen asks for the step
+ * `start` and a session on the location step would be moved back to it (and saved that way). A session still on `start` opens the
+ * Capture tab, where it belongs.
+ */
+export function openResumedObservation(navigation: {
+  navigate: {
+    (route: (typeof CAPTURE_STEP_ROUTES)[WizardStep]): void;
+    (route: 'MainTabs', params: { screen: 'Capture' }): void;
+  };
+}): void {
+  const current = getCaptureState();
+  if (current.kind !== 'active') {
+    return;
+  }
+  const step = current.session.step;
+  if (step === 'start') {
+    navigation.navigate('MainTabs', { screen: 'Capture' });
     return;
   }
   navigation.navigate(CAPTURE_STEP_ROUTES[step as WizardStep]);
@@ -404,26 +428,8 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
   );
 }
 
-/** "Not saved yet", on Start and every step, with the full truth (in memory only) one tap away. */
-export function NotSavedNotice({ testID = 'capture-not-saved' }: { testID?: string }) {
-  const { t } = useTranslation();
-  return (
-    <View testID={testID} style={styles.notSaved}>
-      <AppText variant="labelField" color="secondary" style={styles.notSavedText}>
-        {t('capture.notSavedShort')}
-      </AppText>
-      <InfoSheet testID={`${testID}-info`} title={t('capture.notSavedTitle')} triggerLabel={t('capture.notSavedInfo')} closeLabel={t('capture.infoClose')}>
-        <AppText variant="bodyDefault">{t('capture.notSavedBody')}</AppText>
-      </InfoSheet>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   stepper: { gap: spacing[8] },
-  notSaved: { flexDirection: 'row', alignItems: 'center', gap: spacing[8] },
-  // `flex: 1` keeps the whole width: the text wraps instead of being cut.
-  notSavedText: { flex: 1, minWidth: 0 },
   // Figma: 6 dp high segments, 4 dp apart, 3 dp radius, filled with the brand colour up to the current step.
   segments: { flexDirection: 'row', gap: spacing[4] },
   segment: {
@@ -435,3 +441,6 @@ const styles = StyleSheet.create({
   },
   segmentDone: { backgroundColor: colors.brand.primary },
 });
+
+// The notice moved to SaveStatusNotice.tsx (DB-2 step 9); it is still exported from here for the Capture tab and the tests.
+export { NotSavedNotice };

@@ -85,6 +85,12 @@ export interface DraftDisplay {
   photoCount?: number;
   /** Photos, when the source supplies them (Draft Details). */
   photos?: readonly PhotoEvidence[];
+  /**
+   * Present ONLY for a draft saved on this phone (the persistent read model, DB-2 step 9). It is what allows Resume and Discard:
+   * a sample or any other source leaves it out and gets neither button. `readable` is false for a draft that cannot be opened
+   * (newer version or damaged data; it is kept).
+   */
+  saved?: { readable: boolean; missingPhotos: number; step?: string };
 }
 
 /** One row of the Sync Center queue. */

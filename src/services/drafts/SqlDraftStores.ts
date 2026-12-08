@@ -190,6 +190,11 @@ export class SqlDraftStores {
       if (!photos.ok) {
         return readFailure(photos.failure);
       }
+      // A photo row that is not a plain photo (a path in the name, a bad time, ...) makes the draft unreadable: it is KEPT and
+      // reported, and nothing is built from it (the follow-up security review).
+      if (photos.rows.some(photoRow => photoProblem(photoFromRow(photoRow)) !== null)) {
+        return { status: 'unreadable', reason: 'DAMAGED' };
+      }
       return {
         status: 'found',
         draft: {

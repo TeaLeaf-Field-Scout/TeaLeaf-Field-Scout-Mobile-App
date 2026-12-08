@@ -2,8 +2,9 @@ import type { CameraFs } from '../../../services/camera/cameraFs';
 import { loadCameraFs } from '../../../services/camera/loadCameraFs';
 import type { NativeLoad } from '../../../services/camera/loadCameraNative';
 import { hasPhotoMetadata, removePhotoMetadata, setPhotoMetadata } from '../../../services/camera/photoMetadataStore';
-import { STAGING_DIRECTORY } from '../../../services/camera/photoStaging';
-import { getDraftStore, getPhotoStore } from '../../../services/drafts/draftStoreHolder';
+import { photoDirectoryName } from '../../../services/camera/photoFolder';
+import { photoPathIn } from '../../../services/camera/photoNames';
+import { areDraftStoresAvailable, getDraftStore, getPhotoStore } from '../../../services/drafts/draftStoreHolder';
 import type { DraftStore, PhotoStore } from '../../../services/drafts/draftTypes';
 import { getDraftAutosave } from './draftPersistence';
 import type { DraftAutosave } from './draftAutosave';
@@ -41,6 +42,10 @@ export async function resumeDraft(id: string, deps: ResumeDeps = {}): Promise<Re
   const getState = deps.getState ?? getCaptureState;
   const dispatch = deps.dispatch ?? dispatchCapture;
   try {
+    // Checked at the moment of the tap: with no database (release build, locked workspace, signed out) nothing is read or changed.
+    if (!deps.draftStore && !areDraftStoresAvailable()) {
+      return { status: 'unavailable' };
+    }
     if (getState().kind === 'active') {
       return { status: 'sessionActive' };
     }
@@ -53,7 +58,7 @@ export async function resumeDraft(id: string, deps: ResumeDeps = {}): Promise<Re
       return { status: 'noFileSystem' };
     }
     const root = fs.value.privateRoot.replace(/\/+$/, '');
-    const folder = `${root}/${STAGING_DIRECTORY}`;
+    const folder = `${root}/${photoDirectoryName()}`;
     const restored = restoreDraft(loaded.draft, name => `file://${folder}/${name}`);
     if (!restored.ok) {
       return { status: 'unreadable' };
@@ -63,7 +68,8 @@ export async function resumeDraft(id: string, deps: ResumeDeps = {}): Promise<Re
     for (const photo of loaded.draft.photos) {
       let exists = false;
       try {
-        exists = await fs.value.exists(`${folder}/${photo.fileName}`);
+        const path = photoPathIn(folder, photo.fileName); // null for a name that is not a plain photo (cannot happen after restoreDraft)
+        exists = path !== null && (await fs.value.exists(path));
       } catch {
         exists = false;
       }

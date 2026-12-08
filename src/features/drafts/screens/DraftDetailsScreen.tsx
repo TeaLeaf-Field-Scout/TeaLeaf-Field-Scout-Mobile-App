@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -11,6 +11,11 @@ import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { AppScreen } from '../../../components/navigation/AppScreen';
 import type { RootStackParamList } from '../../../navigation/types';
 import { semanticSpacing, spacing } from '../../../theme';
+import { discardSavedDraft } from '../../observations/capture/discardSavedDraft';
+import { resumeDraft } from '../../observations/capture/resumeDraft';
+import type { ResumeResult } from '../../observations/capture/resumeDraft';
+import { openResumedObservation } from '../../observations/screens/captureWizard';
+import { DiscardObservationDialog } from '../../observations/screens/DiscardObservationDialog';
 import { useObservationDraftDetails } from '../../observations/hooks';
 import { ProfileCard } from '../../profile/components/ProfileCard';
 import type { ProfileRow } from '../../profile/components/ProfileCard';
@@ -23,8 +28,12 @@ import type { ProfileRow } from '../../profile/components/ProfileCard';
  * States: loading; found; cached (saved data, labelled as possibly outdated); not found (the repository answered and has no such
  * draft); unavailable (the release default: no repository is registered); error (with Try again).
  *
- * There is no "Delete draft" and no "Continue editing": deleting needs approved rules and ownership of the staged photos, and
- * resuming needs session restoration, neither of which exists. Showing those buttons would claim a capability the app lacks.
+ * RESUME AND DISCARD (DB-2 step 9). They appear ONLY for a draft saved on this phone (`item.saved`, supplied by the persistent
+ * read model in a debug build); a sample or any other source gets neither, because the buttons would claim a capability that
+ * source does not have. Resume brings the draft back as the observation in progress (never automatic) and opens the wizard at the SAVED step;
+ * it is refused, with a message, while another observation is open. Discard asks first ("Discard this draft?"); only the
+ * confirmation removes anything, the row first and then the photo files (`discardSavedDraft`). An unreadable draft has no Resume.
+ * No Figma exists for these two actions yet: the layout is minimal, from the design kit, and needs a design pass.
  */
 export function DraftDetailsScreen() {
   const { t } = useTranslation();
@@ -32,6 +41,9 @@ export function DraftDetailsScreen() {
   const draftId = useRoute<RouteProp<RootStackParamList, 'DraftDetails'>>().params?.draftId;
   // A missing id is asked as "" and answered "not found" by the repository; the hook never asks for anyone else's draft.
   const { result, reload } = useObservationDraftDetails(draftId ?? '');
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
 
   const item = result.kind === 'found' || result.kind === 'cached' ? result.item : undefined;
   // The local ID and the exact time are technical: under "Details".
@@ -45,8 +57,41 @@ export function DraftDetailsScreen() {
     ? [
         ...(item.meta !== undefined ? [{ testID: 'draft-summary', label: t('drafts.summary'), value: item.meta }] : []),
         ...(item.photoCount !== undefined ? [{ testID: 'draft-photos', label: t('drafts.photosLabel'), value: String(item.photoCount) }] : []),
+        ...(item.saved && item.saved.missingPhotos > 0
+          ? [{ testID: 'draft-missing-photos', label: t('drafts.missingPhotos'), value: String(item.saved.missingPhotos) }]
+          : []),
       ]
     : [];
+
+  const saved = item?.saved;
+
+  const resume = async () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const outcome = await resumeDraft(draftId ?? '');
+    setBusy(false);
+    if (outcome.status === 'resumed') {
+      // At the saved step (D2-F1): the Capture start screen would move a location-step session back to `start`.
+      openResumedObservation(navigation);
+      return;
+    }
+    setProblem(RESUME_PROBLEM[outcome.status]);
+  };
+
+  const discard = async () => {
+    setConfirming(false);
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    const outcome = await discardSavedDraft(draftId ?? '');
+    setBusy(false);
+    if (outcome === 'discarded') {
+      navigation.navigate('Drafts');
+      return;
+    }
+    setProblem(outcome === 'storageFull' ? 'drafts.discardStorageFull' : outcome === 'unavailable' ? 'drafts.resumeUnavailable' : 'drafts.discardFailed');
+  };
 
   return (
     <AppScreen title={t('routes.draftDetails')} back>
@@ -69,6 +114,24 @@ export function DraftDetailsScreen() {
         </>
       ) : null}
 
+      {saved ? (
+        <View style={styles.group}>
+          {problem ? <InlineMessage testID="draft-action-problem" tone="error" title={t(problem)} /> : null}
+          {saved.readable ? (
+            <Button testID="draft-resume" variant="primary" label={t('drafts.resume')} fullWidth disabled={busy} onPress={resume} />
+          ) : null}
+          <Button testID="draft-discard" variant="secondary" label={t('drafts.discard')} fullWidth disabled={busy} onPress={() => setConfirming(true)} />
+        </View>
+      ) : null}
+
+      <DiscardObservationDialog
+        testID="draft-discard-dialog"
+        visible={confirming}
+        onConfirm={discard}
+        onCancel={() => setConfirming(false)}
+        strings={{ title: t('drafts.discardTitle'), body: t('drafts.discardBody'), confirm: t('drafts.discardConfirm'), keep: t('drafts.discardKeep') }}
+      />
+
       {result.kind === 'unavailable' ? (
         <InlineMessage testID="draft-details-unavailable" tone="info" title={t('draftDetails.unavailableTitle')} body={t('draftDetails.unavailableBody')} />
       ) : null}
@@ -88,6 +151,16 @@ export function DraftDetailsScreen() {
     </AppScreen>
   );
 }
+
+/** The message for a Resume that did not resume. */
+const RESUME_PROBLEM: Record<Exclude<ResumeResult['status'], 'resumed'>, string> = {
+  sessionActive: 'drafts.resumeSessionActive',
+  unreadable: 'drafts.resumeUnreadable',
+  notFound: 'drafts.resumeFailed',
+  unavailable: 'drafts.resumeUnavailable',
+  noFileSystem: 'drafts.resumeFailed',
+  failed: 'drafts.resumeFailed',
+};
 
 const styles = StyleSheet.create({
   loading: { alignItems: 'center', paddingVertical: spacing[24] },

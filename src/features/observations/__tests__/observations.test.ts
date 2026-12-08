@@ -306,12 +306,15 @@ describe('scope rules', () => {
     expect(repositories).not.toMatch(/\b(save|create|update|delete|remove|submit|retry|sync|upload|write)[A-Z]?\w*\s*\(/);
   });
 
-  test('the Drafts feature is read only too: it has no save, delete, resume or second data-source code (Batch 2)', () => {
+  test('the Drafts feature reads through the repository; the only actions are the two explicit ones (Resume, Discard), and it has no second data-source code (Batch 2, DB-2 step 9)', () => {
     const draftsDir = path.join(srcDir, 'features', 'drafts');
     const draftFiles = listSourceFiles(draftsDir);
-    expect(draftFiles.map(file => file.split(/[\\/]/).pop()).sort()).toEqual(['DraftDetailsScreen.tsx', 'DraftsScreen.tsx']);
+    // DB-2 step 9 added the persistent read model (it only READS the saved drafts) next to the two screens.
+    expect(draftFiles.map(file => file.split(/[\\/]/).pop()).sort()).toEqual(['DraftDetailsScreen.tsx', 'DraftsScreen.tsx', 'persistentDraftRepository.ts']);
     for (const file of draftFiles) {
-      const text = code(fs.readFileSync(file, 'utf8'));
+      // The two screens may call exactly the owner-approved actions; the read model may call none.
+      const allowed = file.endsWith('persistentDraftRepository.ts') ? '$&' : 'allowedAction(';
+      const text = code(fs.readFileSync(file, 'utf8')).replace(/\b(resumeDraft|discardSavedDraft)\(/g, allowed);
       // (`create` is left out on purpose: `StyleSheet.create(` is not a data write.)
       expect(text).not.toMatch(/\b(save|update|delete|remove|submit|retry|sync|upload|write|resume|restore|hydrate)[A-Z]?\w*\s*\(/);
       expect(text).not.toMatch(/draftsSource|useDrafts\b|DraftsSource|setObservationRepositories|LocalDatabase/);

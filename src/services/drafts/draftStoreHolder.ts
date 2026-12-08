@@ -29,6 +29,9 @@ let photoStore: PhotoStore = unavailablePhotoStore;
 export const getDraftStore = (): DraftStore => draftStore;
 export const getPhotoStore = (): PhotoStore => photoStore;
 
+/** True while real stores are registered (a workspace is open). False in a release build and while the workspace is locked. */
+export const areDraftStoresAvailable = (): boolean => draftStore !== unavailableDraftStore;
+
 /** Registers the stores (or restores the unavailable ones with `null`). */
 export function setDraftStores(next: { drafts: DraftStore; photos: PhotoStore } | null): void {
   draftStore = next?.drafts ?? unavailableDraftStore;

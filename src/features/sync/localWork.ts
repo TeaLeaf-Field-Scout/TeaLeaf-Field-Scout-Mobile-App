@@ -3,8 +3,10 @@ import { getSubmissionStore, useSubmissions } from '../../services/sync/submissi
 import type { Submission, SubmissionPhoto } from '../../services/sync/submissionStore';
 import { useAuthStore } from '../auth/authStore';
 import { discardTaskDraft, hasTaskEntries, useTaskDraft } from '../tasks/completion/taskDraft';
-import { useTaskPhotos } from '../observations/camera/taskPhotos';
-import { useRevisionPhotos } from '../observations/camera/revisionPhotos';
+import { lockWorkspaceSession } from '../../services/workspaceRuntime/workspaceSession';
+import { getDraftAutosave } from '../observations/capture/draftPersistence';
+import { taskPhotosSettled, useTaskPhotos } from '../observations/camera/taskPhotos';
+import { revisionPhotosSettled, useRevisionPhotos } from '../observations/camera/revisionPhotos';
 import { discardRevision } from '../corrections/revisionSession';
 import { hasReviseDraft, useReviseDraft } from '../corrections/reviseDraft';
 
@@ -31,17 +33,40 @@ export function useHasUnsentWork(): boolean {
   return hasTaskEntries() || hasReviseDraft() || hasUnsent(items);
 }
 
-export function discardLocalWork(): void {
+/**
+ * Throws the in-memory work away. The state changes at once; the returned promise resolves when the PHOTO FILES of it have been
+ * dealt with (deleted through the draft-aware choke point, or kept because the database could not answer).
+ */
+export function discardLocalWork(): Promise<void> {
   const store = getSubmissionStore();
   const photos = queuedPhotos(store.list());
   discardTaskDraft();
   discardRevision();
   store.clear();
-  if (photos.length > 0) {
-    cleanupSessionPhotos(photos).catch(() => undefined);
+  const queued = photos.length > 0 ? cleanupSessionPhotos(photos).then(() => undefined, () => undefined) : Promise.resolve();
+  return Promise.all([queued, taskPhotosSettled(), revisionPhotosSettled()]).then(() => undefined, () => undefined);
+}
+
+/**
+ * What happens after a sign-out, IN THIS ORDER (DB-2 step 8):
+ * 1. the in-memory Task, revision and queued photos are deleted (they need the database to be open, because every delete asks
+ *    "does a row reference this file?"; a locked database would leave them behind as orphans);
+ * 2. every draft save that was already asked for finishes (the observation in progress was saved or reset before sign-out);
+ * 3. the workspace is locked (never closed). Drafts, their photos and the key are kept.
+ * Never throws.
+ */
+export async function afterSignOut(): Promise<void> {
+  try {
+    await discardLocalWork();
+    await getDraftAutosave()?.flush();
+  } catch {
+    // Whatever failed, the workspace must still be locked below.
   }
+  await lockWorkspaceSession();
 }
 
 useAuthStore.subscribe((state, previous) => {
-  if (previous.signedIn && !state.signedIn) discardLocalWork();
+  if (previous.signedIn && !state.signedIn) {
+    afterSignOut().catch(() => undefined);
+  }
 });

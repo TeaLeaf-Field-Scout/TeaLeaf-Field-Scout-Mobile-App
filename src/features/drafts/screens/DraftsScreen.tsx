@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -31,6 +31,10 @@ export function DraftsScreen() {
   const { t } = useTranslation();
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { result, reload } = useObservationDrafts();
+
+  // Coming back from Draft details (after a Resume or a Discard) shows the list as it is now. A focus that follows the mount just
+  // asks again; the hook ignores the older answer.
+  useEffect(() => navigation.addListener?.('focus', reload), [navigation, reload]);
 
   const renderRow = (draft: DraftDisplay) => {
     // Every row here is a draft, so no badge is drawn; a screen reader is still told.

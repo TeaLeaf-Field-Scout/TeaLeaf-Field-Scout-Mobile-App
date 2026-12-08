@@ -3,6 +3,7 @@ jest.mock('react-native-keychain', () => jest.requireActual('../test-utils/fakeK
 
 import { createDraftAutosave } from '../src/features/observations/capture/draftAutosave';
 import { resumeDraft } from '../src/features/observations/capture/resumeDraft';
+import { setPhotoWorkspace } from '../src/services/camera/photoFolder';
 import { getPhotoMetadata, hasPhotoMetadata, resetPhotoMetadataStoreForTests, setPhotoMetadata } from '../src/services/camera/photoMetadataStore';
 import { SqlDraftStores } from '../src/services/drafts/SqlDraftStores';
 import { setDraftStores, unavailableDraftStore } from '../src/services/drafts/draftStoreHolder';
@@ -203,5 +204,25 @@ describe('what cannot be resumed is reported and left exactly as it is', () => {
     expect(result).toEqual({ status: 'sessionActive' });
     expect(w.capture.session().photos.items).toHaveLength(0);
     expect(setPhotoMetadata).toBeDefined();
+  });
+});
+
+describe('resume with the workspace photo folder (DB-2 step 7)', () => {
+  afterEach(() => setPhotoWorkspace(null));
+
+  test('files are looked up in photos/<workspace_id>; the same draft read against the legacy folder comes back with its files missing, and is kept', async () => {
+    setPhotoWorkspace('a1b2c3d4e5f60718293a4b5c6d7e8f90');
+    const w = await world();
+    await saveAThreePhotoDraft(w);
+    expect(w.fs.stagingDir).toContain('/photos/a1b2c3d4e5f60718293a4b5c6d7e8f90');
+    const inWorkspace = await w.resume(SESSION_ID);
+    expect(inWorkspace).toEqual({ status: 'resumed', sessionId: SESSION_ID, missingPhotoIds: [] });
+
+    w.capture.dispatch({ type: 'reset' });
+    await w.autosave.flush();
+    setPhotoWorkspace(null); // the files are not in photos/staging: rows must not pretend they are
+    const legacy = await w.resume(SESSION_ID);
+    expect(legacy.status === 'resumed' && legacy.missingPhotoIds).toHaveLength(3);
+    expect(w.fs.unlinked).toEqual([]);
   });
 });
