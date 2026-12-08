@@ -4,6 +4,7 @@ import React, { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Button } from '../../components/buttons/Button';
 import type * as ActionsModule from './dbDevActions';
+import type * as DraftActionsModule from './draftDevActions';
 import type { getDebugRuntime as GetDebugRuntime } from './debugRuntime';
 
 // Loaded only after the panel is opened, so the native database and key modules are not touched when the
@@ -11,6 +12,7 @@ import type { getDebugRuntime as GetDebugRuntime } from './debugRuntime';
 function load() {
   return {
     actions: require('./dbDevActions') as typeof ActionsModule,
+    drafts: require('./draftDevActions') as typeof DraftActionsModule,
     rt: (require('./debugRuntime') as { getDebugRuntime: typeof GetDebugRuntime }).getDebugRuntime(),
   };
 }
@@ -35,7 +37,7 @@ export function DbDevEntry() {
   if (!open) {
     return <Button label="Local database check (debug)" variant="tertiary" icon="sprout" fullWidth testID="open-db-dev" onPress={() => setOpen(true)} />;
   }
-  const { actions, rt } = load();
+  const { actions, drafts, rt } = load();
   const item = (label: string, id: string, work: () => Promise<string[]>) => (
     <Button key={id} label={label} variant="secondary" fullWidth disabled={busy} testID={id} onPress={() => run(work)} />
   );
@@ -54,6 +56,15 @@ export function DbDevEntry() {
       {item('Soak 30 min', 'db-dev-soak30', () => actions.soak(30, line => setLines(previous => [...previous.slice(-6), line])))}
       {item('Soak 1 min', 'db-dev-soak1', () => actions.soak(1, line => setLines(previous => [...previous.slice(-6), line])))}
       <Button label="Stop soak" variant="tertiary" fullWidth testID="db-dev-soak-stop" onPress={actions.requestSoakStop} />
+      <Text>Drafts and photos (DB-2). Needs a signed-in workspace.</Text>
+      {item('Draft and photo counts', 'db-dev-draft-counts', () => drafts.counts())}
+      {item('Create a synthetic draft', 'db-dev-draft-create', () => drafts.createDraft())}
+      {item('Run 100 autosaves', 'db-dev-draft-100', () => drafts.autosaves(100))}
+      {item('Integrity and cipher checks', 'db-dev-draft-integrity', () => drafts.integrity())}
+      {item('Inject storage full', 'db-dev-draft-full-on', async () => drafts.storageFull(true))}
+      {item('Remove storage full', 'db-dev-draft-full-off', async () => drafts.storageFull(false))}
+      {item('Photo files against rows', 'db-dev-draft-photos', () => drafts.photoConsistency())}
+      {item('Save status', 'db-dev-draft-status', async () => drafts.saveStatus())}
       {lines.map((line, index) => (
         <Text key={`${index}-${line}`} testID={`db-dev-line-${index}`}>
           {line}
