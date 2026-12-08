@@ -1,4 +1,6 @@
-import { DRAFT_SESSION_VERSION, PHOTO_FILE_NAME } from '../../../services/drafts/draftTypes';
+import { isWorkspaceFolderId } from '../../../services/camera/photoFolder';
+import { isSafePhotoFileName, isSafePhotoId, isValidCapturedAt } from '../../../services/camera/photoNames';
+import { DRAFT_SESSION_VERSION } from '../../../services/drafts/draftTypes';
 import type { PersistedDraft, PersistedPhoto } from '../../../services/drafts/draftTypes';
 import { PHOTO_MIME_TYPE } from '../../../services/camera/photoMetadata';
 import type { PhotoOrientation, StagedPhotoMetadata } from '../../../services/camera/photoMetadata';
@@ -33,14 +35,18 @@ const MAX_TEXT = 100_000;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
-/** The file name of a staged photo given its uri, or null when the uri is not a photo file in the staging folder. */
+/** The file name of a staged photo given its uri, or null when the uri is not a photo file in the legacy staging folder or a workspace photo folder (`photos/<32 hex>`). */
 export function stagedFileNameOf(uri: string): string | null {
   if (typeof uri !== 'string') {
     return null;
   }
-  // The name must come DIRECTLY after the staging folder: "staging/../x.jpg" is not a staged photo.
-  const name = /\/photos\/staging\/([^/]+)$/.exec(uri)?.[1];
-  return name !== undefined && PHOTO_FILE_NAME.test(name) ? name : null;
+  // The name must come DIRECTLY after the photo folder: "staging/../x.jpg" is not a staged photo. The folder is the legacy one or a
+  // workspace folder (an id that passes WORKSPACE_ID_PATTERN); the name goes through the one shared name check.
+  const match = /\/photos\/([^/]+)\/([^/]+)$/.exec(uri);
+  if (match === null || (match[1] !== 'staging' && !isWorkspaceFolderId(match[1]))) {
+    return null;
+  }
+  return isSafePhotoFileName(match[2]) ? match[2] : null;
 }
 
 export interface BuildDeps {
@@ -142,6 +148,16 @@ function parseCheck(value: unknown): PhotoCheckState | null | 'invalid' {
  * the metadata store. `uriFor` turns a file name into the uri the session holds (it needs the file system root).
  */
 export function restoreDraft(draft: PersistedDraft, uriFor: (fileName: string) => string): RestoreResult {
+  // Data from storage is never trusted: whatever a damaged or hostile row does, the answer is "damaged" (the draft is kept and
+  // reported as unreadable), never an exception.
+  try {
+    return restoreChecked(draft, uriFor);
+  } catch {
+    return { ok: false, reason: 'DAMAGED' };
+  }
+}
+
+function restoreChecked(draft: PersistedDraft, uriFor: (fileName: string) => string): RestoreResult {
   if (draft.sessionVersion > DRAFT_SESSION_VERSION) {
     return { ok: false, reason: 'NEWER_VERSION' };
   }
@@ -184,6 +200,9 @@ export function restoreDraft(draft: PersistedDraft, uriFor: (fileName: string) =
   const metadata: StagedPhotoMetadata[] = [];
   const items = [];
   for (const row of rows) {
+    // The stored name and time are re-validated HERE, before anything is built from them (no path, no throwing Date).
+    if (!isSafePhotoId(row.id) || !isSafePhotoFileName(row.fileName) || !isValidCapturedAt(row.capturedAt)) return damaged;
+    if (!Number.isInteger(row.sizeBytes) || row.sizeBytes < 0 || !Number.isInteger(row.width) || row.width < 0 || !Number.isInteger(row.height) || row.height < 0) return damaged;
     if (row.qualityJson === null || (row.qualityJson ?? '').length > MAX_TEXT) return damaged;
     let quality: unknown;
     try {

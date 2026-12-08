@@ -13,6 +13,8 @@ import {
   runStartupStagingDryRun,
 } from '../camera/startupStagingScan';
 import { resetCaptureSession, startCaptureSession } from '../capture/useCaptureSession';
+import { discardRevisionPhotos, revisionPhotoTarget, startRevisionPhotos } from '../camera/revisionPhotos';
+import { discardTaskPhotos, startTaskPhotos, taskPhotoTarget } from '../camera/taskPhotos';
 
 // Minimal local typings for the Node built-ins used here (`@types/node` is not a project dependency).
 declare const __dirname: string;
@@ -71,6 +73,20 @@ describe('the start-up dry run', () => {
     expect(getLastStagingDryRun()).toBe(result);
   });
 
+  test('photos of the Task completion and of a revision in progress (a file but no database row) are never candidates either', async () => {
+    startTaskPhotos(10);
+    taskPhotoTarget.deliver(photo(FILES[0].name), taskPhotoTarget.activeSessionId());
+    startRevisionPhotos();
+    revisionPhotoTarget.deliver(photo(FILES[1].name), revisionPhotoTarget.activeSessionId());
+    const log = jest.fn();
+    const result = await runStartupStagingDryRun({ loadLister: lister().loadLister, log });
+    if (result?.kind !== 'scanned') throw new Error('not scanned');
+    expect(result.active).toBe(2);
+    expect(result.orphans).toEqual([]); // report only: nothing was listed for deletion either
+    discardTaskPhotos();
+    discardRevisionPhotos();
+  });
+
   test('a photo the observation session references is active, not a candidate (the active capture is protected)', async () => {
     startCaptureSession();
     deliverCapturedPhoto(photo(FILES[1].name), activeCaptureSessionId());
@@ -119,11 +135,19 @@ describe('the start-up dry run', () => {
 describe('the entry file', () => {
   const index = fs.readFileSync(path.join(__dirname, '..', '..', '..', '..', 'index.js'), 'utf8');
 
-  test('starts the dry run exactly once, after the camera registrations and before the app is registered, without awaiting it', () => {
+  test('starts the dry run exactly once in a release build (the else branch), after the camera registrations and before the app is registered, without awaiting it', () => {
     expect(index.match(/runStartupStagingDryRun\(\);/g)).toHaveLength(1);
     expect(index).not.toMatch(/await\s+runStartupStagingDryRun|\.then\(.*runStartupStagingDryRun/);
     expect(index.indexOf('runStartupStagingDryRun();')).toBeGreaterThan(index.indexOf('registerNativePhotoCheckPort(setCapturePorts);'));
     expect(index.indexOf('runStartupStagingDryRun();')).toBeLessThan(index.indexOf('AppRegistry.registerComponent'));
+    expect(index).toMatch(/\} else \{[^}]*runStartupStagingDryRun\(\);\s*\}/);
+  });
+
+  test('in a debug build the workspace unlock starts it (once per process), after the draft stores are registered (DB-2 step 7 and 8)', () => {
+    const installer = fs.readFileSync(path.join(__dirname, '..', '..', '..', 'dev', 'db', 'installPersistence.ts'), 'utf8');
+    expect(installer.indexOf('setDraftStores({')).toBeGreaterThan(-1);
+    expect(installer.indexOf('runStartupStagingDryRun().catch')).toBeGreaterThan(installer.indexOf('setDraftStores({'));
+    expect(installer).not.toMatch(/await\s+runStartupStagingDryRun/);
   });
 
   test('the entry still does not mention deletion or the file library', () => {

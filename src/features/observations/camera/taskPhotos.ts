@@ -60,6 +60,9 @@ export const taskPhotoCap = () => cap;
 
 export const getTaskPhotoState = getState;
 
+/** Resolves when the file cleanup of every ended Task photo set has finished. */
+export const taskPhotosSettled = (): Promise<void> => cleanup.settled();
+
 export function useTaskPhotos(): CaptureState {
   return useSyncExternalStore(subscribe, getState, getState);
 }

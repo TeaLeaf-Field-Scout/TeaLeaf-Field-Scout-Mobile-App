@@ -23,6 +23,8 @@ export interface StagingEntry {
   name: string;
   size: number;
   isFile: boolean;
+  /** True for a file in the legacy `photos/staging` folder (before the workspace photo folder, DB-2 step 7). */
+  legacy?: boolean;
 }
 
 export interface OrphanCandidate {
@@ -31,6 +33,8 @@ export interface OrphanCandidate {
   sizeBytes: number;
   /** When the photo was taken (decoded from the name), ISO 8601 UTC; null when the name carries no usable time. */
   capturedAt: string | null;
+  /** True when the file is in the legacy `photos/staging` folder. */
+  legacy?: boolean;
 }
 
 export type OrphanScanResult =
@@ -47,7 +51,7 @@ export type OrphanScanResult =
       orphans: OrphanCandidate[];
       orphanBytes: number;
     }
-  | { kind: 'skipped'; reason: 'captureInFlight' | 'captureStarted' }
+  | { kind: 'skipped'; reason: 'captureInFlight' | 'captureStarted' | 'databaseUnavailable' }
   | { kind: 'unavailable'; reason: 'listFailed' };
 
 export interface OrphanScanDeps {
@@ -55,6 +59,12 @@ export interface OrphanScanDeps {
   listStaging: () => Promise<StagingEntry[]>;
   /** The `file://` uris of the photos the observation session in memory references. */
   activePhotoUris: () => ReadonlyArray<string>;
+  /**
+   * The file NAMES that saved drafts reference (photo rows), or null when the database cannot answer. Omit it when persistence is
+   * off. A referenced file is never a candidate (it counts as active). When it answers null the scan is skipped, because it
+   * could not tell a draft's file from an orphan.
+   */
+  referencedNames?: () => Promise<ReadonlySet<string> | null>;
   /** Whether a capture is running / how many have started. Default: the capture registry. */
   activity?: () => { inFlight: boolean; epoch: number };
   now?: () => number;
@@ -105,6 +115,15 @@ export async function scanOrphanedStagedPhotos(deps: OrphanScanDeps): Promise<Or
       return { kind: 'skipped', reason: 'captureStarted' };
     }
 
+    let referenced: ReadonlySet<string> = new Set<string>();
+    if (deps.referencedNames) {
+      const answer = await deps.referencedNames();
+      if (answer === null) {
+        return { kind: 'skipped', reason: 'databaseUnavailable' };
+      }
+      referenced = answer;
+    }
+
     const activeNames = new Set<string>();
     for (const uri of deps.activePhotoUris()) {
       const name = nameFromUri(uri);
@@ -122,7 +141,7 @@ export async function scanOrphanedStagedPhotos(deps: OrphanScanDeps): Promise<Or
         ignored += 1;
         continue;
       }
-      if (activeNames.has(entry.name)) {
+      if (activeNames.has(entry.name) || referenced.has(entry.name)) {
         active += 1;
         continue;
       }
@@ -135,6 +154,7 @@ export async function scanOrphanedStagedPhotos(deps: OrphanScanDeps): Promise<Or
         name: entry.name,
         sizeBytes: Number.isFinite(entry.size) ? entry.size : 0,
         capturedAt: takenAt === null ? null : new Date(takenAt).toISOString(),
+        ...(entry.legacy ? { legacy: true } : {}),
       });
     }
     orphans.sort((a, b) => (a.capturedAt ?? '').localeCompare(b.capturedAt ?? '') || a.name.localeCompare(b.name));

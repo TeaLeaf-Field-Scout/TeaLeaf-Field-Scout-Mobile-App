@@ -1,5 +1,5 @@
 import type { CameraFs } from '../src/services/camera/cameraFs';
-import { STAGING_DIRECTORY } from '../src/services/camera/photoStaging';
+import { photoDirectoryName } from '../src/services/camera/photoFolder';
 
 /** An in-memory CameraFs for TESTS ONLY. It records every unlink so a test can see exactly what was deleted. */
 export class FakeCameraFs implements CameraFs {
@@ -8,7 +8,10 @@ export class FakeCameraFs implements CameraFs {
   readonly unlinked: string[] = [];
   failUnlink: 'throw' | 'ignore' | null = null;
 
-  readonly stagingDir = `${this.privateRoot}/${STAGING_DIRECTORY}`;
+  /** The photo folder in force NOW (the legacy staging folder, or `photos/<workspace_id>` after `setPhotoWorkspace`). */
+  get stagingDir(): string {
+    return `${this.privateRoot}/${photoDirectoryName()}`;
+  }
 
   /** The `file://` uri a session holds for a staged file name. */
   uriOf = (name: string) => `file://${this.stagingDir}/${name}`;

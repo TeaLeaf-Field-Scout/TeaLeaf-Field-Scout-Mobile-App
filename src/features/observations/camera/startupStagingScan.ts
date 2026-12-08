@@ -4,7 +4,11 @@ import type { StagingLister } from '../../../services/camera/loadStagingList';
 import { scanOrphanedStagedPhotos } from '../../../services/camera/orphanStagingScan';
 import type { OrphanScanDeps, OrphanScanResult } from '../../../services/camera/orphanStagingScan';
 import type { NativeLoad } from '../../../services/camera/loadCameraNative';
+import { getPhotoStore } from '../../../services/drafts/draftStoreHolder';
+import { isPersistenceEnabled } from '../../../services/drafts/persistenceFlag';
 import { getCaptureState } from '../capture/useCaptureSession';
+import { getRevisionPhotoState } from './revisionPhotos';
+import { getTaskPhotoState } from './taskPhotos';
 
 /**
  * The start-up orphan DRY RUN (BUG-03). Once per app start it lists the photo staging folder, works out which staged photos
@@ -21,6 +25,14 @@ export interface StartupScanDeps {
   loadLister?: () => NativeLoad<StagingLister>;
   scan?: (deps: OrphanScanDeps) => Promise<OrphanScanResult>;
   log?: (message: string) => void;
+  /** Default: the photo rows of the saved drafts when persistence is on; omitted (no rows can exist) when it is off. */
+  referencedNames?: () => Promise<ReadonlySet<string> | null>;
+}
+
+/** The file names the saved drafts reference, or null when the database cannot answer. */
+async function referencedByRows(): Promise<ReadonlySet<string> | null> {
+  const answer = await getPhotoStore().referencedFiles();
+  return answer.status === 'ok' ? new Set(answer.value) : null;
 }
 
 let started = false;
@@ -49,10 +61,10 @@ export function describeStagingDryRun(result: OrphanScanResult): string[] {
     return [`${tag} could not read the staging folder (${result.reason}). Nothing was changed.`];
   }
   const lines = [
-    `${tag} files=${result.total} active=${result.active} orphanCandidates=${result.orphans.length} (${KB(result.orphanBytes)}) tooNew=${result.tooNew} ignored=${result.ignored}. Nothing was deleted or changed.`,
+    `${tag} files=${result.total} active=${result.active} orphanCandidates=${result.orphans.length} (${KB(result.orphanBytes)}) legacyStaging=${result.orphans.filter(o => o.legacy).length} tooNew=${result.tooNew} ignored=${result.ignored}. Nothing was deleted or changed.`,
   ];
   for (const orphan of result.orphans.slice(0, 100)) {
-    lines.push(`${tag} candidate ${orphan.name} ${KB(orphan.sizeBytes)} taken=${orphan.capturedAt ?? 'unknown'}`);
+    lines.push(`${tag} candidate ${orphan.name} ${KB(orphan.sizeBytes)} taken=${orphan.capturedAt ?? 'unknown'}${orphan.legacy ? ' folder=legacy-staging' : ''}`);
   }
   if (result.orphans.length > 100) {
     lines.push(`${tag} … and ${result.orphans.length - 100} more`);
@@ -75,10 +87,13 @@ export function runStartupStagingDryRun(deps: StartupScanDeps = {}): Promise<Orp
       }
       const result = await (deps.scan ?? scanOrphanedStagedPhotos)({
         listStaging: loaded.value.listStaging,
-        activePhotoUris: () => {
-          const state = getCaptureState();
-          return state.kind === 'active' ? state.session.photos.items.map(item => item.uri) : [];
-        },
+        ...(deps.referencedNames || isPersistenceEnabled() ? { referencedNames: deps.referencedNames ?? referencedByRows } : {}),
+        // Photos of the sessions open in memory are never candidates: the observation, the Task completion and the revision. The Task and
+        // revision photos have a file but no database row, so only the open session tells them from an orphan.
+        activePhotoUris: () =>
+          [getCaptureState(), getTaskPhotoState(), getRevisionPhotoState()].flatMap(state =>
+            state.kind === 'active' ? state.session.photos.items.map(item => item.uri) : [],
+          ),
         activity: captureActivity,
       });
       last = result;

@@ -111,6 +111,8 @@ export interface SessionCleanupWatcher {
   start(): void;
   stop(): void;
   isRunning(): boolean;
+  /** Resolves when every cleanup this watcher has started so far has finished (sign-out waits for it before it locks the workspace). Never rejects. */
+  settled(): Promise<void>;
 }
 
 /**
@@ -129,11 +131,16 @@ export interface SessionCleanupWatcher {
 export function createSessionPhotoCleanupWatcher(deps: SessionCleanupWatcherDeps): SessionCleanupWatcher {
   let unsubscribe: (() => void) | null = null;
   let last: SessionPhotoSnapshot = { sessionId: null, photos: [] };
+  const running = new Set<Promise<unknown>>();
 
   const runCleanup = (photos: readonly PhotoRef[]) => {
-    Promise.resolve()
+    const job: Promise<unknown> = Promise.resolve()
       .then(() => (deps.cleanup ?? ((list: readonly PhotoRef[]) => cleanupSessionPhotos(list)))(photos))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .then(() => {
+        running.delete(job);
+      });
+    running.add(job);
   };
 
   const onChange = () => {
@@ -167,5 +174,10 @@ export function createSessionPhotoCleanupWatcher(deps: SessionCleanupWatcherDeps
       unsubscribe = null;
     },
     isRunning: () => unsubscribe !== null,
+    settled: async () => {
+      while (running.size > 0) {
+        await Promise.all([...running]);
+      }
+    },
   };
 }

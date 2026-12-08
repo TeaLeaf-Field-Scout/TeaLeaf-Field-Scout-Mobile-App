@@ -43,11 +43,17 @@ describe('revision photo files left over from an earlier run', () => {
     expect(result.kind === 'scanned' && result.orphans).toEqual([]);
   });
 
-  test('source: neither the scan nor the start-up dry run knows the revision code, and this feature adds no delete of its own', () => {
+  test('source: the scan does not know the revision code; the start-up dry run reads only the open revision photo set (never reported as an orphan) and deletes nothing; this feature adds no delete of its own', () => {
     const base = nodePath.join(__dirname, '..', '..', '..');
-    for (const file of ['services/camera/orphanStagingScan.ts', 'features/observations/camera/startupStagingScan.ts']) {
-      expect(nodeFs.readFileSync(nodePath.join(base, ...file.split('/')), 'utf8')).not.toMatch(/features\/corrections|revisionPhotos|reviseDraft/);
-    }
+    const read = (file: string) => nodeFs.readFileSync(nodePath.join(base, ...file.split('/')), 'utf8');
+    expect(read('services/camera/orphanStagingScan.ts')).not.toMatch(/features\/corrections|revisionPhotos|reviseDraft/);
+    // DB-2 follow-up (security review): photos of the open revision session have a file and no row, so the start-up report must not list them.
+    // It may import exactly that read-only getter, and nothing of the revision feature.
+    const startup = read('features/observations/camera/startupStagingScan.ts');
+    expect(startup).not.toMatch(/features\/corrections|reviseDraft|removeRevisionPhoto|discardRevision|releaseRevision/);
+    expect(startup.match(/revisionPhotos/g)).toHaveLength(1);
+    expect(startup).toMatch(/import \{ getRevisionPhotoState \} from '\.\/revisionPhotos';/);
+    expect(startup.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')).not.toMatch(/\bunlink\b|deleteStagedPhotoFile|releaseRemovedFiles|discardStagedPhoto/);
     for (const file of ['features/corrections/reviseDraft.ts', 'features/corrections/submitCorrection.ts', 'features/corrections/revisionSession.ts', 'features/observations/camera/revisionPhotos.ts']) {
       const code = nodeFs.readFileSync(nodePath.join(base, ...file.split('/')), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
       expect({ file, hit: /\bunlink\b|deleteStagedPhotoFile|releaseRemovedFiles|discardStagedPhoto/.test(code) }).toEqual({ file, hit: false });

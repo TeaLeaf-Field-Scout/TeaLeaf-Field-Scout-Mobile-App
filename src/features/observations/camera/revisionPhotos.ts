@@ -103,6 +103,9 @@ export function startRevisionPhotos(): void {
 }
 
 /** Throws the new photos away AND their files. */
+/** Resolves when the file cleanup of every ended revision photo set has finished. */
+export const revisionPhotosSettled = (): Promise<void> => cleanup.settled();
+
 export function discardRevisionPhotos(): void {
   dispatch({ type: 'reset' });
 }

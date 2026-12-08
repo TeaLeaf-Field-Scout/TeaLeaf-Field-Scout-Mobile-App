@@ -155,3 +155,15 @@ describe('restore validates everything first; a draft that does not fit is unrea
     expect(restoreDraft(change(good()), uriFor)).toEqual({ ok: false, reason: 'DAMAGED' });
   });
 });
+
+describe('the photo folders a draft file name may come from (DB-2 step 7)', () => {
+  const WS = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+  test('a workspace photo folder is accepted like the legacy staging folder', () => {
+    expect(stagedFileNameOf(`file:///x/photos/${WS}/ph_s_1.jpg`)).toBe('ph_s_1.jpg');
+  });
+  test('other folders, short ids, upper case and traversal are not staged photos', () => {
+    for (const uri of [`file:///x/photos/${WS.slice(1)}/ph_s_1.jpg`, `file:///x/photos/${WS.toUpperCase()}/ph_s_1.jpg`, `file:///x/photos/${WS}/../ph_s_1.jpg`, `file:///x/photos/other/ph_s_1.jpg`, `file:///x/photos/${WS}/sub/ph_s_1.jpg`]) {
+      expect(stagedFileNameOf(uri)).toBeNull();
+    }
+  });
+});

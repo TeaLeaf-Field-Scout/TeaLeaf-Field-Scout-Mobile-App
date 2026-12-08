@@ -1,11 +1,14 @@
 import type { FlashMode } from '../../features/observations/camera/cameraSettings';
 import type { CameraFs } from './cameraFs';
 import { buildPhotoMetadata } from './photoMetadata';
+import { LEGACY_PHOTO_DIRECTORY, photoDirectoryName } from './photoFolder';
+import { isSafePhotoId, PHOTO_FILE_NAME_PATTERN } from './photoNames';
 import type { CapturedPhotoSource, StagedPhotoMetadata } from './photoMetadata';
 
 /**
  * Photo staging (Camera module, phase C5.2). Moves a VALIDATED temporary photo into the app-private
- * directory `<private root>/photos/staging/` and answers its public metadata, with a `file://` URI.
+ * photo directory (`<private root>/photos/<workspace_id>/` when a workspace is open, otherwise the legacy
+ * `<private root>/photos/staging/`; see `photoFolder.ts`) and answers its public metadata, with a `file://` URI.
  *
  * - The absolute path stays in this file: callers get the URI and the metadata only.
  * - A photo is reported staged ONLY after the move succeeded and the destination was re-checked.
@@ -21,12 +24,12 @@ import type { CapturedPhotoSource, StagedPhotoMetadata } from './photoMetadata';
  * delete left in this file besides the two low-level functions below (which only `photoFiles.ts` may call) is the
  * rollback of the file `stagePhoto` itself just created, which no row can reference yet.
  */
-export const STAGING_DIRECTORY = 'photos/staging';
+/** The LEGACY folder. New photos go to `photoDirectoryName()`; files already here stay and are only reported. */
+export const STAGING_DIRECTORY = LEGACY_PHOTO_DIRECTORY;
 export const MAX_NAME_ATTEMPTS = 5;
 
 /** Photo ids become file names, so they are restricted to characters that are safe in a path. */
-const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
-export const STAGED_NAME = /^[A-Za-z0-9_-]{1,64}\.jpg$/;
+export const STAGED_NAME = PHOTO_FILE_NAME_PATTERN;
 
 export interface StagingDeps {
   fs: CameraFs;
@@ -60,7 +63,7 @@ export type StagePhotoResult =
     };
 
 function stagingDirectory(fs: CameraFs): string {
-  return `${fs.privateRoot.replace(/\/+$/, '')}/${STAGING_DIRECTORY}`;
+  return `${fs.privateRoot.replace(/\/+$/, '')}/${photoDirectoryName()}`;
 }
 
 const toFileUri = (path: string): string => `file://${path}`;
@@ -101,7 +104,7 @@ export async function stagePhoto(deps: StagingDeps, input: StagePhotoInput): Pro
     let destination = '';
     for (let attempt = 0; attempt < MAX_NAME_ATTEMPTS; attempt += 1) {
       const candidate = deps.newId();
-      if (typeof candidate !== 'string' || !SAFE_ID.test(candidate)) {
+      if (!isSafePhotoId(candidate)) {
         return fail('invalidId');
       }
       const path = `${directory}/${candidate}.jpg`;
