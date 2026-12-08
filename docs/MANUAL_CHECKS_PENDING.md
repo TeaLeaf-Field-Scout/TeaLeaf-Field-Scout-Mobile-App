@@ -106,3 +106,17 @@ Built against a labelled fake service; nothing is sent anywhere (contract 8.28).
 | The original photos are server evidence and have no file on this phone, so the revise screen shows labelled tiles, not the images | contract (image delivery) | Open |
 | Whether a worker must replace a flagged photo before submitting (the app does not require it; only the whole-set count is checked) | product decision | Open |
 | After an app restart the files of a revision photo set are reported as orphan candidates by the start-up dry run (it deletes nothing) | by design until DB-3 | Open |
+
+## DB-2 follow-up: open pilot-hardening items (recorded 2026-12-03, NOT built)
+
+Reason: the key and the database handle stay in native memory after a lock (the DB-0 containment rule: a connection is never closed), and the recents thumbnail and a screen capture can show GPS, photos and notes. These need an owner decision before a pilot with real data.
+
+| Item | Why it is open | Status |
+|---|---|---|
+| End the process on sign-out when unsent data exists (so the key and handle leave memory) | the key stays in native memory after lock by the DB-0 rule; ending the process is the only way to release it | Open: decision needed |
+| Inactivity lock (lock the workspace after a period without use) | same reason, and a phone left unlocked and open | Open: decision needed |
+| `FLAG_SECURE` (hide the app in the recents thumbnail and block screen capture) | the recents thumbnail and screen capture can show GPS, photos and notes; it needs a native change, so it needs approval | Open: decision needed |
+| The old files in `photos/staging` are only reported; a later explicit clean-up with a database check removes them (never automatic) | D2-1; see the design note in LOCAL_DB_DESIGN.md | Open |
+| The Drafts list, the draft details with Resume and Discard, the save-status notice and the sign-out dialog: minimal layout from the design kit, no Figma | D2-11 | Open: needs a design pass |
+| Sinhala and Tamil wording of the DB-2 strings (`docs/i18n/NATIVE_REVIEW_DB2_STEP8_STRINGS.md`, `..._STEP9_STRINGS.md`) | needs a native speaker | Open |
+| A draft with a damaged photo row is listed as unreadable only when it is opened (the list shows it as readable until then) | the list reads summaries only | Open: low priority |
