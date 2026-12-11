@@ -10,7 +10,7 @@ UI dumps and logs were deleted afterwards (none were kept in the repository).
 
 | Arm | What was done | Result |
 |---|---|---|
-| **a** kill and resume, step **location** | real taps to the Location step, force-stop, relaunch, Drafts, Resume, Continue, Discard | **PASS** (draft stored, rows and files consistent, same draft back: id, photo count, location). **FINDING D2-F1** below (fixed in code, device re-run PENDING) |
+| **a** kill and resume, step **location** | real taps to the Location step, force-stop, relaunch, Drafts, Resume, Continue, Discard | **PASS** (draft stored, rows and files consistent, same draft back: id, photo count, location). **FINDING D2-F1** below (**fixed and device-verified**, see below) |
 | **a** step **photos** | 5 real shutter photos, force-stop, relaunch, resume | **PASS** (5 rows, 5 files, `rowsWithoutFile=0`, same id and photos) |
 | **a** step **details** | 5 photos, the real quality review, Next to Disease & Symptoms, force-stop, resume | **PASS** (the wizard continued on the details step) |
 | **a** step **review** | same, then Validation and Review, force-stop, resume | **PASS** |
@@ -21,10 +21,10 @@ UI dumps and logs were deleted afterwards (none were kept in the repository).
 | **f** storage full | injected in JavaScript during the wizard | **PASS**: the autosave says `storageFull`, the screen shows "Not saved: the phone is full", the stored draft is unchanged and the session still open at the new step (nothing lost silently); "Save as draft & sign out" says the draft could not be saved and the worker stays signed in; after removing the injection the next change is saved |
 | **g** EXIF | 2 real photos read back in memory, EXIF GPS IFD pointer looked for | **PASS**: EXIF block present, **GPS tags absent** in both photos. Presence only: no value was read or printed and nothing was written to disk |
 | **h** APK-over-APK upgrade | `versionCode` 1 to 2 in the mirror's build config, rebuilt, `adb install -r` (never uninstall) | **PASS**: new APK bytes (SHA-256 5EE8F5A6... to A3119DEA...), `versionCode` 1 to 2, first install time unchanged. Same workspace id and generation, same registry (2 records, same states), `user_version` 1, the draft with 3 photo rows and 3 files intact, `rowsWithoutFile=0`, the key opens the database, 20 wrong keys still fail (code 26), Keystore level unchanged, Resume brought back the same draft. The version bump was restored afterwards (see below) |
-| **reboot** | not run | **PENDING** (owner, with them present) |
-| **a re-run after the D2-F1 fix** | not yet | **PENDING** (fix and tests are in; the device re-run needs the phone) |
+| **a re-run after the D2-F1 fix** (arm `r`) | at each step: draft saved, force-stop, relaunch, Drafts, Resume, Back, Discard | **PASS** at start, location, details (5 photos, same id/location/photo count, step stays as saved, 0 store saves after Resume, `rowsWithoutFile=0`) and review (needs two Backs: Review, then the Validation view; by design). At photos Resume lands on photos but **1 extra save** is counted: **D2-F2**. Missing-files Resume at photos: lands on photos, 5 rows marked missing and kept, Discard clean. One review run VOID (notification shade took the foreground) |
+| **reboot** (owner present, phone rebooted between the steps) | `db2_reboot_pre`: baseline cleanup (3 leftover synthetic drafts discarded through the app, 0 workspace files), draft with 5 photos at the details step, autosave confirmed, app stopped. Owner rebooted. `db2_reboot_post` | **PASS** (9 of 9). Pre: saved=True, step details, drafts 1, photoRows 5, rowsWithoutFile 0, Keystore `SECURE_SOFTWARE`. Post: same workspace (generation 1, 2 registry records) opens with the stored key; counts identical (drafts 1, photoRows 5, missing 0, `user_version` 1); 5 files, `rowsWithoutFile=0`; `cipher_integrity_check` 0 problems, `quick_check` ok, `integrity_check` ok, `foreign_key_check` 0; Keystore level unchanged; 20 wrong keys fail with code 26; the draft is back with the same id, location and 5 photos at step details; **0 saves** after the restore. Discard then left drafts 0, photoRows 0, workspace files 0, legacy staging still 46 (untouched) |
 
-### Finding D2-F1: **fixed in code, device re-run PENDING**
+### Finding D2-F1: **fixed and device-verified (2026-12-05, arm r; reboot arm 2026-12-11)**
 **Found on the device (arm a, location step):** after Resume the app opened the Capture tab. Its start screen runs `useCaptureStepSync('start')`,
 which moves a session on the **location** step one step back to `start` (the reducer accepts a neighbouring step) and the autosave saved that.
 Nothing was lost (id, location evidence, photos identical) and Continue returned to the location step. Deeper steps (photos, details, review) are
@@ -38,7 +38,12 @@ used); a session still on `start` opens the Capture tab. The restore writes noth
 **Tests** (`__tests__/draftsPersistent.test.tsx`, "Resume opens the wizard on the SAVED step"): for each of start, location, photos, details,
 validation and review, Resume lands on that step's route with the same id, location and photo count, the stored step is still the saved one and
 the autosave made no save; the same for each step when the photo files are MISSING (the photos are marked missing and kept). **Device re-run of
-arm a at every step: PENDING** (the phone was not touched for this fix).
+arm a at every step: PASS** (table above).
+
+### Finding D2-F2 (Low): one extra draft save when Resume lands on the Photos step, **not fixed**
+The Photos step screen dispatches `cameraChanged` on mount; every reducer action sets `updatedAt`, `snapshotKey` includes `updatedAt`, so one
+autosave follows (1 store save counted at photos; 0 at start, location, details, review). Not caused by the restore itself; no data is lost or
+changed except `updatedAt`. A possible fix (skip no-op `cameraChanged`, or leave `updatedAt` out of the key) is not made.
 
 ## VOID runs (kept in the results file, with the reason in the row)
 All were mistakes of my own script or set-up, never an app defect; each was rerun.
@@ -65,7 +70,5 @@ nothing in the repository, nothing committed) and set back to 1 afterwards; the 
 go back without uninstalling, which was not done); its JavaScript still comes from Metro.
 
 ## Not run
-- The reboot arm (PENDING for the owner).
 - A different worker through the sign-in (the demo adapter has no second account).
-- The re-run of arm a after the D2-F1 fix.
 - Release-build behaviour; a real low-storage phone (the full disk was injected in JavaScript).
