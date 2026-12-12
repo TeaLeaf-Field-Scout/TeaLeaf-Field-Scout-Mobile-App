@@ -1,6 +1,6 @@
 # Assignment contract: Field Worker app and supervisor web app
 
-**Version 0.6 (draft), 2026-12-02.** Not yet agreed by the web side. Nothing in it is implemented by this document.
+**Version 0.7 (draft), 2026-12-12.** Not yet agreed by the web side. Nothing in it is implemented by this document.
 
 Marks used on every item:
 
@@ -26,6 +26,17 @@ This is the shared description of what passes between the mobile Field Worker ap
 | 1.4 | The app shows a status or value it does not know as the raw text received, and offers no action that depends on it | ASSUMED | Owner ruling for statuses |
 | 1.5 | **Update this file before changing a field, a status or an ID rule.** Raise the version and add a line to the [change log](#12-change-log) | ASSUMED | Owner ruling |
 | 1.6 | Versions are `0.x` while any web-side agreement is missing; `1.0` is the first version both sides accept | ASSUMED | |
+
+## 1A. Pilot scope (P0 and P1)
+
+Stated by the team lead in the team chat on 2026-12-12. Marked STATED: not accepted by the project owner, not agreed by the web side, nothing implemented.
+
+| # | Item | Mark | Source or note |
+|---|---|---|---|
+| 1A.1 | **P0 (first pilot):** independent observations (no assignment) with exactly one photo each. The mobile pilot hides the assignment section | STATED | Team lead, 2026-12-12 |
+| 1A.2 | Photo limits are configurable and enforced on both the mobile app and the backend. In P0 the minimum and the maximum are both 1 | STATED | Team lead, 2026-12-12; register C-26 |
+| 1A.3 | **P1:** assignments (Task and Inspection) and multiple photos | STATED | Team lead, 2026-12-12 |
+| 1A.4 | The rules in 4.7 to 4.11, 4.22, 5.10 and 5.13 (5 to 10 photos, assignment-driven minimum) describe P1 and are not used in P0 | STATED | Team lead, 2026-12-12 |
 
 ## 2. Sources
 
@@ -126,10 +137,10 @@ Where the register mentions "requirements" (v1.3 to v1.9), it means the Field Wo
 
 | # | Item | Mark | Source or note |
 |---|---|---|---|
-| 5.10 | Required to submit: date and time, Division, location, suspected disease, at least one symptom, severity, at least 5 photos (5.13). "Other description" is required when the lesion colour is Other. Notes are optional | ASSUMED | Photo minimum: owner ruling |
+| 5.10 | Required to submit: date and time, Division, location, suspected disease, at least one symptom, severity, at least 5 photos (5.13). "Other description" is required when the lesion colour is Other. Notes are optional | ASSUMED | Photo minimum: owner ruling. **P1 only; P0 uses exactly one photo (see [1A](#1a-pilot-scope-p0-and-p1))** |
 | 5.11 | Disease, symptom, severity and lesion colour choices come from a web-owned catalogue; the app invents none | ASSUMED | |
 | 5.12 | The app fills date and time from the device clock and Division read-only | ASSUMED | |
-| 5.13 | An Inspection observation, an observation made without an assignment, and every resubmission need at least 5 photos and allow at most 10, counted on the whole photo set of that revision | ASSUMED | Owner ruling; the requirements report gives no count ([decisions log](DECISIONS_LOG.md)). Both numbers are one app configuration value because the count is pending policy approval |
+| 5.13 | An Inspection observation, an observation made without an assignment, and every resubmission need at least 5 photos and allow at most 10, counted on the whole photo set of that revision | ASSUMED | Owner ruling; the requirements report gives no count ([decisions log](DECISIONS_LOG.md)). Both numbers are one app configuration value because the count is pending policy approval. **P1 only; P0 uses exactly one photo (minimum 1, maximum 1; see [1A](#1a-pilot-scope-p0-and-p1))** |
 | 5.14 | A device GPS location is saved with `location_source = device` and its reported accuracy | ASSUMED | Register C-22 |
 | 5.15 | Inspections only: if GPS fails, the worker may place a pin on the map. It is saved with `location_source = manual`, with no accuracy. Coordinates are never typed | ASSUMED, owner-accepted | Owner approval 2026-12-01; register C-12. The installed map is approved for development and pilot only |
 | 5.16 | An observation made without an assignment uses the same form, without the manual pin; with no GPS location it stays a draft | ASSUMED | |
@@ -150,8 +161,8 @@ ID patterns are in [section 10](#10-ids).
 | 6.7 | The observation shows field worker and Division (name and `DIV` ID) | CONFIRMED | Scout4, Scout6, Scout7, Scout9, Scout10 |
 | 6.8 | Location accuracy is shown in metres (`±N m`) | CONFIRMED | Scout4, Scout6, Scout8, Scout9, Scout10 |
 | 6.9 | Suspected disease is shown as a name and a `DIS` ID | CONFIRMED | Scout4, Scout6 to Scout10 |
-| 6.10 | A catalog version number is stored with the observation | CONFIRMED | Scout4, Scout6, Scout7, Scout9, Scout10 |
-| 6.11 | The app sends the disease ID and symptom IDs from the catalogue, with the catalog version it used | ASSUMED | No symptom IDs are shown |
+| 6.10 | A catalog version number is stored with the observation | CONFIRMED | Scout4, Scout6, Scout7, Scout9, Scout10. Catalogue source: see C-32 |
+| 6.11 | The app sends the disease ID and symptom IDs from the catalogue, with the catalog version it used | ASSUMED | No symptom IDs are shown. Catalogue source: see C-32 |
 | 6.12 | Symptoms are a list of labels | CONFIRMED | Scout7, Scout8 |
 | 6.13 | A free-text field note | CONFIRMED | Scout7, Scout8 |
 | 6.14 | A Source field; the only value seen is "Independent observation" | CONFIRMED | Scout4, Scout6, Scout7, Scout9, Scout10 |
@@ -249,7 +260,7 @@ Source: the web team's "Correction request handoff" (called handoff 1 below) and
 | 8.17 | "Retake a clearer image": the worker replaces ONLY the specifically identified image(s), not the whole photo collection. The worker sees the original image and the supervisor's instruction, captures a replacement, and unaffected images carry forward | STATED | Decisions 2, section 2. The web form wording is singular ("Replace the observation photograph", 8.33) |
 | 8.18 | A replacement is submitted as a NEW image with a new image id. The original image and its evidence history are preserved; original evidence is never overwritten or silently deleted | STATED | Fits 6.18 |
 | 8.19 | The revised observation is a NEW revision (an immutable proposed revision) under the same observation id, never an overwrite. The original revision stays immutable, and the original observation stays locked until the correction workflow reaches an authorized terminal decision | STATED | Fits 6.19 and 6.20. Decisions 2, final rules 3 and 9 |
-| 8.20 | Only the matching `RevisionApplied` event makes the new revision effective. The app must not show the observation as verified or approved merely because the worker submitted a revision | STATED | Decisions 2, sections 3 and 5, final rule 10. Uploaded is not applied |
+| 8.20 | For a correction (revision 2 and above), only the matching `RevisionApplied` event makes the new revision effective. Revision 1 becomes effective when the submission is finalized and all declared images are verified by Capture; `RevisionApplied` is only for revisions 2 and above, and applying a correction must not increase the observation count again (Review owner, 2026-12-12; see C-29). The app must not show the observation as verified or approved merely because the worker submitted a revision | STATED | Decisions 2, sections 3 and 5, final rule 10. Uploaded is not applied |
 | 8.21 | **Division:** the worker must not be able to select any division. The original division is shown read-only; it is never reclassified, overwritten or changed in the historical capture metadata. Identity stays authoritative for the worker's estate and division scope. A genuinely wrong division follows a separate, authorized Supervisor or Operations reclassification process. A future workflow may allow a destination division, restricted to divisions Identity authorizes and subject to Supervisor approval | STATED | Decisions 2, section 1. This replaces the web handoff wording "select the correct division" (8.33). Fits 5.12 and 8.13 |
 | 8.22 | A correction carries a `correction_version`. Optimistic concurrency on it prevents a stale submission | STATED | Decisions 2, section 4 |
 | 8.23 | A correction request is not silently changed while the worker edits. The supervisor can withdraw it before the worker resubmits; a changed instruction is handled by cancelling the request and issuing a new one, which updates the `correction_version`. The app must detect that the request is no longer current, block submission against a cancelled or superseded request, **preserve the worker's local draft and captured images**, show a message that the request changed or was withdrawn, and refresh the correction details before allowing more work | STATED | Decisions 2, section 4 |
@@ -271,10 +282,12 @@ Source: the web team's "Correction request handoff" (called handoff 1 below) and
 
 | # | Item | Mark | Source or note |
 |---|---|---|---|
-| 9.1 | Upload Status belongs to the mobile app: `draft` (not submitted), `queued` (waiting to send), `uploading`, `uploaded`, `failed` (needs retry) | ASSUMED | Owner ruling; register C-21 |
+| 9.1 | Upload Status belongs to the mobile app: `draft` (not submitted), `queued` (waiting to send), `uploading`, `uploaded`, `failed` (needs retry) | ASSUMED | Owner ruling; register C-21. **STATED (Review owner, 2026-12-12):** the app keeps its own Upload Status names (`draft`, `queued`, `uploading`, `uploaded`, `failed`); they do not need to be Review API statuses |
 | 9.2 | `uploaded` only after the server has confirmed the record and all its photos | ASSUMED | |
 | 9.3 | Assignment status and review status belong to the server. They are kept apart from Upload Status, and neither is derived from it | ASSUMED | `uploaded` does not mean `In Review` |
-| 9.4 | The web side sets its own "Mobile sync: Synced" from what it received | ASSUMED | |
+| 9.4 | The web side sets its own "Mobile sync: Synced" from what it received | ASSUMED | **STATED (Review owner, 2026-12-12):** the web shows "Mobile sync: Synced" from Capture's confirmed synchronization status |
+
+STATED (Review owner, 2026-12-12), for information only: the Review owner's status values are `submitted`, `in_review`, `verified`, `flagged`, `correction_requested` (wire values). The worker-facing lookup in 9.5 to 9.13 is unchanged.
 
 Worker-facing wording, provisional and owner-accepted. It is a display lookup only. Sinhala and Tamil need native review.
 
@@ -308,6 +321,11 @@ Worker-facing wording, provisional and owner-accepted. It is a display lookup on
 | 10.10 | `EST-NNN` | Estate | CONFIRMED | 12_1, Scout1 to Scout3, Scout8 |
 | 10.11 | `USR-NNN` | User (field worker) | CONFIRMED | 12_1, Scout2 |
 | 10.12 | `DIS-NNN` | Disease | CONFIRMED | Scout4, Scout6 to Scout10 |
+| 10.12a | `SYM-NNN` | Symptom (catalogue symptom) | STATED | Proposal, team chat 2026-12-12 |
+| 10.12b | `DIAG-NNN` | Diagnosis (confirmed diagnosis) | STATED | Proposal, team chat 2026-12-12 |
+| 10.12c | `DEV-NNN` | Device (registered device) | STATED | Proposal, team chat 2026-12-12 |
+
+Ownership of the IDs (all STATED, team chat, 2026-12-12): `OBS`, `OBSR` and `IMG` belong to Capture. `USR`, `EST`, `DIV` and `DEV` belong to Identity. `ASG`, `REV`, `COR` and `REF` belong to Review (for `REF`, Review creates the referral and generates the ID; Cases links it). `CASE`, `DIS`, `SYM` and `DIAG` belong to Cases. The team proposes business IDs with six digits (for example `OBS-000123`); rule 10.13 is unchanged (opaque string, no fixed length), and the patterns above stay written as `NNN`.
 
 | # | Rule | Mark | Source or note |
 |---|---|---|---|
@@ -349,12 +367,13 @@ Each default repeats the item named in the last column; marks are on those items
 | C-23 | Resolved in 0.2: the local database proposal expected Review to send the editable fields; the web sends options and a message | The app maps options to fields | 8.10 to 8.15 |
 | C-24 | Resolved in 0.2: the local database proposal said server status text is never branched on | Lookup for wording and for opening a correction only; unknown text is shown raw | 9.5 to 9.13 |
 | C-25 | **Open (0.6)** "Correct division". Decision 1 settles that the worker never selects a division and the original division is shown read-only (8.21). Still open: what the app shows and does for a "Correct division" correction item (only a message? can the worker resubmit with the Division unchanged, and how does the item close?), and who reclassifies. Extends C-01. The web handoff text "select the correct division" is superseded | Read-only message; Division unchanged | 8.13, 8.21, 8.33 |
-| C-26 | **Open (0.6)** The real photo-count rule. The decisions say the 5 to 10 requirement must be confirmed against the approved Capture requirements; the baseline specifies one image for P0 and several for P1 and does NOT establish 5 to 10. If 5 to 10 is approved it applies to the complete resulting photo collection on resubmission, not only to the new images. Our 5 to 10 is an owner ruling (5.13), not a confirmed clause | Keep 5 to 10, read through one function (`photoRequirementFor`), so a change needs no migration | 5.10, 5.13, 8.11, 8.17, C-09 |
+| C-26 | **Answered for P0 (0.7), still open for P1.** P0: exactly one photo, with minimum 1 and maximum 1, enforced on the app and the backend (STATED, team lead, 2026-12-12; see [1A](#1a-pilot-scope-p0-and-p1)). P1: the 5 to 10 range stays unconfirmed. The real photo-count rule. The decisions say the 5 to 10 requirement must be confirmed against the approved Capture requirements; the baseline specifies one image for P0 and several for P1 and does NOT establish 5 to 10. If 5 to 10 is approved it applies to the complete resulting photo collection on resubmission, not only to the new images. Our 5 to 10 is an owner ruling (5.13), not a confirmed clause | P0: 1 and 1. P1: keep 5 to 10, read through one function (`photoRequirementFor`), so a change needs no migration | 1A.2, 5.10, 5.13, 8.11, 8.17, C-09 |
 | C-27 | **Open (0.6)** No approved contract, OpenAPI or mock fixtures exist for fetching a correction or submitting a resubmission; `GET /v1/corrections/{correctionId}` and `POST /v1/corrections/{correctionId}/resubmissions` are proposed examples only, and the web has a fixture simulation only (8.35). Review and Capture have not yet agreed a contract | Our own synthetic fake port; no wire format and no endpoint behaviour is invented | 8.28, 8.35 |
-| C-28 | **Open (0.6)** How a correction reaches the phone: the event sequence says through Capture's change feed, with no schema and no delivery date | None built; the fake port is called by the app | 8.26, 8.28 |
-| C-29 | **Open (0.6)** Does a first submission (version 1) also need a matching `RevisionApplied` before it is effective, or only a correction revision? | Treat only a correction revision as pending until applied; owners to say | 8.20 |
+| C-28 | **Open (0.7)** How a correction reaches the phone. The event sequence said through Capture's change feed, with no schema and no delivery date. **STATED (Review owner, 2026-12-12):** the phone reads assignments, review status and the correction change feed directly from the Review API; Capture handles observation submission, image upload and sync receipts only, and does not proxy Review data. Schemas are still pending | Phone reads from the Review API; Capture is not a proxy for Review data. None built; the fake port is called by the app | 8.26, 8.28 |
+| C-29 | **Resolved (0.7)** Does a first submission (version 1) also need a matching `RevisionApplied` before it is effective, or only a correction revision? **STATED (Review owner, 2026-12-12):** revision 1 becomes effective when the submission is finalized and all declared images are verified by Capture; `RevisionApplied` is only for revisions 2 and above; applying a correction must not increase the observation count again | Revision 1: effective when finalized and all declared images are verified by Capture. Revisions 2 and above: pending until the matching `RevisionApplied` | 8.20 |
 | C-30 | **Open (0.6)** The web text says "Field notes"; the app's field is labelled "Additional Notes" (optional, 500 characters, Disease & Symptoms step). Contract 6.13 calls it "a free-text field note" | Keep "Additional Notes" until the owners choose the word | 6.13, 8.33 |
 | C-31 | **Open (0.6)** The two documents differ on what happens after a resubmission: the web handoff says it appears as "Resubmitted" and the supervisor can Start Review to reach In Review (a fixture simulation); the decisions say the revision goes through Operations review, an approval, Capture applying it, and only the matching `RevisionApplied` returns the observation to `in_review` | The decisions are followed for what the app may claim: "Revision Submitted", never verified, until `RevisionApplied` | 8.20, 8.26, 8.34 |
+| C-32 | **Open (0.7)** Where the phone gets the disease and symptom catalogue and its version. **STATED (Cases owner, 2026-12-12):** Cases will expose a read-only `GET /api/v1/catalog/active` (`catalogVersion`, `diseases`, `symptoms`). It is not implemented yet and the JSON contract is pending. Needed for the pilot | Keep using the current web-seeded catalogue source until the JSON contract exists | 6.10, 6.11 |
 
 ## 12. Change log
 
@@ -367,3 +386,4 @@ Each default repeats the item named in the last column; marks are on those items
 | 0.5 | 2026-12-01 | Owner approved the manual pin for Inspections (C-12, 5.15) and limited corrections to Inspection observations; C-13 and C-14 marked ASSUMED; app behaviour added for Task completion (3.29, 4.21 to 4.24) |
 | 0.6 | 2026-12-02 | Added section 8A: the correction handoff stated by the Review and Capture owners, compared line by line with the two documents (items 8.16 to 8.36, mark STATED, not accepted) and open items C-25 to C-31 (Correct division, the real photo-count rule, fixtures and OpenAPI, delivery of corrections, whether a first submission needs RevisionApplied, "Field notes" versus "Additional Notes", and the two documents' different after-resubmission flows). No other item changed |
 | 0.6 note | 2026-12-02 | Batch 8 builds Review Requests on 8A as ASSUMED shapes against a labelled fake service (no endpoint, nothing sent). Wording: "Correction Requested", "Revision Submitted", "A reviewer is checking it." (9.6), label "Additional Notes". C-25 stays open |
+| 0.7 | 2026-12-12 | Pilot scope P0/P1 and photo limits (1A, 5.10, 5.13, C-26); C-29 resolved; C-28 default; Upload Status note (9.1, 9.4); IDs: SYM, DIAG, DEV and ownership note (10); C-32 catalogue source. All STATED from the team lead, Review and Cases owners; nothing implemented. |
