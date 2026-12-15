@@ -1,6 +1,6 @@
 # Assignment contract: Field Worker app and supervisor web app
 
-**Version 0.7 (draft), 2026-12-12.** Not yet agreed by the web side. Nothing in it is implemented by this document.
+**Version 0.8 (draft), 2026-12-15.** Not yet agreed by the web side. Nothing in it is implemented by this document.
 
 Marks used on every item:
 
@@ -11,6 +11,7 @@ Marks used on every item:
 | ASSUMED, owner-accepted | An ASSUMED default the project owner has accepted. The web side has not agreed it |
 | STATED | Stated by the Review or Capture owners in a handoff. **The contract is not frozen and the project owner has not accepted it.** Built only against a fake port, and never with an invented endpoint |
 | PARKED | Deliberately not decided or built in this version |
+| PROPOSED | A rule written down in this version for joint review. Capture has only conditional P0 design approval. Not approved by Capture, Review, Identity or the project owner, and not implemented |
 
 The PDFs show screens, not data formats. Field names, wire values and APIs are not defined by any CONFIRMED item.
 
@@ -37,6 +38,65 @@ Stated by the team lead in the team chat on 2026-12-12. Marked STATED: not accep
 | 1A.2 | Photo limits are configurable and enforced on both the mobile app and the backend. In P0 the minimum and the maximum are both 1 | STATED | Team lead, 2026-12-12; register C-26 |
 | 1A.3 | **P1:** assignments (Task and Inspection) and multiple photos | STATED | Team lead, 2026-12-12 |
 | 1A.4 | The rules in 4.7 to 4.11, 4.22, 5.10 and 5.13 (5 to 10 photos, assignment-driven minimum) describe P1 and are not used in P0 | STATED | Team lead, 2026-12-12 |
+
+## 1B. Capture submission protocol (v0.8, proposed)
+
+Added 2026-12-15. **Everything in this section is PROPOSED.** Capture has only conditional P0 design approval; nothing here is approved by Capture, Review, Identity or the project owner, and nothing is implemented in the app. The source for every row is the Capture proposal (revision 7, P0 DTOs draft 3, state and concurrency design draft 1) as relayed to the Mobile side; see [1B.9](#1b9-mobile-concurrence-member-2-2026-12-15). Where an older row says otherwise, this section is the newer proposal and the older row carries a pointer to it.
+
+### 1B.1 to 1B.5: identifiers, context, counters, keys, states
+
+| # | Rule | Mark |
+|---|---|---|
+| 1B.1 | **Identifiers.** `clientId` (the submission) and `clientImageId` (each photo) are UUID v4, lowercase, generated on the phone and immutable for the life of the draft. The Capture-owned ids `OBS`, `OBSR` and `IMG` are opaque strings (rule 10.13) and are never shown as business ids until finalize; until then the app shows "ID pending" (10.17) | PROPOSED |
+| 1B.2 | **Capture context.** The phone stores and sends BOTH `estateId` and `divisionId` as the original requested capture context. They never change after the first create. They are a request, not proof of authorization. P0 has no assignments: `assignmentId` is not sent | PROPOSED |
+| 1B.3 | **Counters.** The phone persists three counters per draft, taken from every receipt: `generation` (increases only when an expired submission is restarted), `submissionVersion` (increases on every accepted metadata replacement) and `manifestVersion` (increases when the declared photo list changes) | PROPOSED |
+| 1B.3a | Initial create: `PUT /api/v1/pending-submissions/{clientId}` with no `generation` and no `expectedSubmissionVersion` | PROPOSED |
+| 1B.3b | Replace: the same `PUT`, with `generation` and `expectedSubmissionVersion` in the body, both from the last receipt | PROPOSED |
+| 1B.3c | Upload: `PUT /api/v1/pending-submissions/{clientId}/images/{clientImageId}` with the raw bytes as the body; headers `X-Generation` and `X-Manifest-Version` from the last receipt; `Content-Type` equal to the declared type; `Content-Length` equal to the declared size | PROPOSED |
+| 1B.3d | Finalize: `POST /api/v1/pending-submissions/{clientId}/finalize` with the body `{generation, manifestVersion, submissionVersion}` | PROPOSED |
+| 1B.3e | Restart after expiry: `PUT /api/v1/pending-submissions/{clientId}` with no `generation`, a FRESH `Idempotency-Key` and the same `clientId` | PROPOSED |
+| 1B.4 | **Idempotency-Key.** 16 to 128 characters: letters, digits, hyphen, underscore. Each mutating request of 1B.3 carries its own key, generated and PERSISTED before the request is sent. Retry the same request (network error, 429, 503, other 5xx) with the SAME key. Use a NEW key for a changed request (a replacement with different content) and for every restart. Never reuse a key for a different request. Keep the keys until a finalized or expired receipt is confirmed | PROPOSED |
+| 1B.5 | **Local states**, separate from the Review statuses (9.3): `draft`, `queued`, `uploading`, `uploaded`, `failed`. `failed` carries a sub-reason: `needs_user_action` (the worker or an authorization must change; no automatic retry) or `needs_restart` (the submission expired). A draft becomes `uploaded` ONLY after finalize answers 201 or 200 (or a receipt says finalized). The original estate and division pair and the client ids are persisted securely. An account switch isolates drafts per account. Passwords and MFA secrets are never stored | PROPOSED |
+
+### 1B.6 Error handling
+
+Which status and code leads to which phone action. Codes are the proposed Capture and Identity names.
+
+| # | Status and code | Phone action | Mark |
+|---|---|---|---|
+| 1B.6.1 | 401 `auth.token_*`, `auth.session_invalid` | Re-authenticate. Keep the drafts. Resume afterwards | PROPOSED |
+| 1B.6.2 | 403 `auth.forbidden_scope`, `auth.forbidden_role`, `auth.device_revoked` | `failed` with `needs_user_action`. NO retry loop. Keep the draft and its original pair. Show a clear message | PROPOSED |
+| 1B.6.3 | 429, or 503 (`auth.unavailable`); also a network error or another 5xx | Bounded exponential backoff with jitter, honouring `Retry-After`, with the SAME key (1B.4). After the bound, `failed` with `needs_user_action` | PROPOSED |
+| 1B.6.4 | 409 `submission_generation_stale` | Do NOT restart. `GET` the receipt and act on its state: finalized, mark `uploaded`; expired, restart (1B.3e); a newer pending generation, adopt the receipt and continue | PROPOSED |
+| 1B.6.5 | 409 `manifest_changed` | `GET` the receipt, re-declare the photos, then continue | PROPOSED |
+| 1B.6.6 | 409 `submission_version_conflict` | `GET` the receipt and re-apply the local metadata with the new `submissionVersion` | PROPOSED |
+| 1B.6.7 | 409 `submission_already_finalized` | `GET` the receipt and mark `uploaded`. Never recreate | PROPOSED |
+| 1B.6.8 | 409 `request_in_progress` | Retry with the same key after a short delay | PROPOSED |
+| 1B.6.9 | 410 `submission_expired` | `failed` with `needs_restart`: restart with the original `clientId`, a fresh key and no `generation`, after current authorization succeeds | PROPOSED |
+| 1B.6.10 | 422 `image_hash_mismatch` | Upload the photo again with the same key | PROPOSED |
+| 1B.6.11 | 422 `submission_quarantined` | The worker must retake or replace the photo. Never retry the same bytes | PROPOSED |
+| 1B.6.12 | 413, 415, 422 `validation_failed`, 422 `capture_context_immutable`, 400 `request_malformed` | Block with a message. No automatic retry | PROPOSED |
+| 1B.6.13 | 404 `not_found` | Treat as inaccessible. It is never proof that the record does not exist | PROPOSED |
+
+### 1B.7 to 1B.8: offline denial and receipts
+
+| # | Rule | Mark |
+|---|---|---|
+| 1B.7 | **Offline transfer denial.** The original estate and division pair is kept and never rewritten. If current authorization no longer allows it at sync time (403), the draft stays unfinalized in `failed` with `needs_user_action`, nothing is finalized, and no transfer exception exists. A 503 means "try later", never "denied" | PROPOSED |
+| 1B.8 | **Receipts.** `GET /api/v1/pending-submissions/{clientId}` answers 200 in every state: `evidence_pending`, `quarantined`, `expired` (with `restartAllowed` true), and `finalized` (with `observationId`, `revisionId` and `images` as a list of `{clientImageId, imageId}`). The phone reconciles from the receipt after any 409 and after any lost answer | PROPOSED |
+
+### 1B.9 Mobile concurrence (Member 2, 2026-12-15)
+
+The Mobile developer concurs, **as a PROPOSAL for joint review**, with: generation and version handling, expiry and restart, offline denial, quarantine and retry behaviour, finalize receipts and confirmed upload status, as written in this section 1B and in Capture proposal revision 7, P0 DTOs draft 3 and the state and concurrency design draft 1.
+
+This is **not operational approval.** Capture has only conditional P0 design approval, and the contract stays a draft until it has been jointly reviewed by the Mobile, Capture, Review and Identity sides and the project owner.
+
+### 1B.10 Open items
+
+- The exact error names for `auth.session_invalid` and `auth.device_revoked` wait for the shared contract.
+- Tombstone retention (30 days) and the 7-day expiry are provisional.
+- The maximum photo size, the accepted formats and the EXIF handling wait for security approval.
+- The `catalogVersion` format waits for Cases (see C-32).
 
 ## 2. Sources
 
@@ -178,7 +238,7 @@ ID patterns are in [section 10](#10-ids).
 | 6.24 | A "Mobile sync" field; the only value seen is "Synced" | CONFIRMED | Scout4, Scout6, Scout9, Scout10 |
 | 6.25 | Compare Versions compares tea estate, Division, GPS location with accuracy, suspected disease, symptoms, photograph and field notes, marks each Changed or No change, and counts the changes | CONFIRMED | Scout8 |
 | 6.26 | Its revision history lists version, revision ID, submitted time, changes, status and decisions on that revision | CONFIRMED | Scout8 |
-| 6.27 | The server derives the tea estate from the Division | ASSUMED | |
+| 6.27 | The server derives the tea estate from the Division | ASSUMED | **v0.8:** for a Capture submission the phone also sends both `estateId` and `divisionId` as the original requested capture context, a request and not proof ([1B.2](#1b-capture-submission-protocol-v08-proposed)) |
 | 6.28 | The app sends severity, lesion colour, other description and observation time although the detail and compare screens do not show them | ASSUMED | Register C-14 |
 
 ## 7. Review statuses and actions
@@ -282,7 +342,7 @@ Source: the web team's "Correction request handoff" (called handoff 1 below) and
 
 | # | Item | Mark | Source or note |
 |---|---|---|---|
-| 9.1 | Upload Status belongs to the mobile app: `draft` (not submitted), `queued` (waiting to send), `uploading`, `uploaded`, `failed` (needs retry) | ASSUMED | Owner ruling; register C-21. **STATED (Review owner, 2026-12-12):** the app keeps its own Upload Status names (`draft`, `queued`, `uploading`, `uploaded`, `failed`); they do not need to be Review API statuses |
+| 9.1 | Upload Status belongs to the mobile app: `draft` (not submitted), `queued` (waiting to send), `uploading`, `uploaded`, `failed` (needs retry) | ASSUMED | Owner ruling; register C-21. **STATED (Review owner, 2026-12-12):** the app keeps its own Upload Status names (`draft`, `queued`, `uploading`, `uploaded`, `failed`); they do not need to be Review API statuses. **v0.8 (PROPOSED):** `failed` carries a sub-reason, `needs_user_action` or `needs_restart` ([1B.5](#1b-capture-submission-protocol-v08-proposed)) |
 | 9.2 | `uploaded` only after the server has confirmed the record and all its photos | ASSUMED | |
 | 9.3 | Assignment status and review status belong to the server. They are kept apart from Upload Status, and neither is derived from it | ASSUMED | `uploaded` does not mean `In Review` |
 | 9.4 | The web side sets its own "Mobile sync: Synced" from what it received | ASSUMED | **STATED (Review owner, 2026-12-12):** the web shows "Mobile sync: Synced" from Capture's confirmed synchronization status |
@@ -330,8 +390,8 @@ Ownership of the IDs (all STATED, team chat, 2026-12-12): `OBS`, `OBSR` and `IMG
 | # | Rule | Mark | Source or note |
 |---|---|---|---|
 | 10.13 | All IDs above are server-owned. The app never creates one, and treats each as an opaque string: no parsing, no fixed length, no link inferred from equal digits | ASSUMED | |
-| 10.14 | The app gives each new record and photo a local ID (random UUID) that never changes | ASSUMED | |
-| 10.15 | Each upload operation has an idempotency key, created once, reused on every retry with the same content; a new revision gets new keys | ASSUMED | As in the [local database proposal](LOCAL_DB_DESIGN.md) |
+| 10.14 | The app gives each new record and photo a local ID (random UUID) that never changes | ASSUMED | **v0.8:** for a Capture submission the ids are `clientId` and `clientImageId`, UUID v4, lowercase ([1B.1](#1b-capture-submission-protocol-v08-proposed)) |
+| 10.15 | Each upload operation has an idempotency key, created once, reused on every retry with the same content; a new revision gets new keys | ASSUMED | As in the [local database proposal](LOCAL_DB_DESIGN.md). **v0.8:** key format, persistence and reuse rules are in [1B.4](#1b-capture-submission-protocol-v08-proposed) |
 | 10.16 | The server answers a repeated key with the same result and creates no duplicate | ASSUMED | Needed from the web side |
 | 10.17 | The server returns its IDs with the upload result, linked to the local ID. Until then the app shows "ID pending" | ASSUMED | |
 | 10.18 | The signed-in worker is identified by the `USR` ID | ASSUMED | The app's "Worker ID" has no agreed format |
@@ -387,3 +447,4 @@ Each default repeats the item named in the last column; marks are on those items
 | 0.6 | 2026-12-02 | Added section 8A: the correction handoff stated by the Review and Capture owners, compared line by line with the two documents (items 8.16 to 8.36, mark STATED, not accepted) and open items C-25 to C-31 (Correct division, the real photo-count rule, fixtures and OpenAPI, delivery of corrections, whether a first submission needs RevisionApplied, "Field notes" versus "Additional Notes", and the two documents' different after-resubmission flows). No other item changed |
 | 0.6 note | 2026-12-02 | Batch 8 builds Review Requests on 8A as ASSUMED shapes against a labelled fake service (no endpoint, nothing sent). Wording: "Correction Requested", "Revision Submitted", "A reviewer is checking it." (9.6), label "Additional Notes". C-25 stays open |
 | 0.7 | 2026-12-12 | Pilot scope P0/P1 and photo limits (1A, 5.10, 5.13, C-26); C-29 resolved; C-28 default; Upload Status note (9.1, 9.4); IDs: SYM, DIAG, DEV and ownership note (10); C-32 catalogue source. All STATED from the team lead, Review and Cases owners; nothing implemented. |
+| 0.8 | 2026-12-15 | Section 1B, the Capture submission protocol (identifiers, capture context, counters, idempotency keys, local states, error handling, offline denial, receipts, written Mobile concurrence, open items), all PROPOSED; new mark PROPOSED; rows aligned: 6.27, 9.1, 10.14, 10.15. Nothing implemented; Capture has only conditional P0 design approval |
