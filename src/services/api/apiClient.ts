@@ -27,6 +27,15 @@ export interface ApiRequest {
   /** The `Idempotency-Key` header, when the route requires one. The caller makes it (a UUID v4) and keeps it for every retry. */
   idempotencyKey?: string;
   timeoutMs?: number;
+  /**
+   * A FILE body (mobile P0 slice 4, route 3): the raw bytes of the file at `uri` (`file://...`) sent with `contentType`, through the
+   * React Native `XMLHttpRequest.send({ uri })`. It replaces `body` (never both). The JSON path above is unchanged. `fetch` cannot
+   * send a file body (its polyfill turns `{uri}` into text), so this one case uses XHR, with the same auth, correlation id, timeout,
+   * abort and error classification.
+   */
+  file?: { uri: string; contentType: string };
+  /** Extra headers; ONLY the two version headers of the upload route are accepted (anything else is dropped). */
+  headers?: Partial<Record<'X-Generation' | 'X-Manifest-Version', string>>;
 }
 
 /** The part of `fetch` the client uses (and Jest mocks). */
@@ -41,9 +50,26 @@ export interface FetchLike {
   }>;
 }
 
+/** The part of `XMLHttpRequest` the file upload uses (and Jest mocks). */
+export interface XhrLike {
+  open(method: string, url: string): void;
+  setRequestHeader(name: string, value: string): void;
+  send(body: unknown): void;
+  abort(): void;
+  getResponseHeader(name: string): string | null;
+  status: number;
+  responseText: string;
+  onload: (() => void) | null;
+  onerror: (() => void) | null;
+  onabort: (() => void) | null;
+  ontimeout: (() => void) | null;
+}
+
 export interface ApiClientDeps {
   baseUrl?: string | null;
   fetch?: FetchLike;
+  /** Creates the XHR used for a file body. Default: the platform `XMLHttpRequest`. */
+  xhr?: () => XhrLike;
   getToken?: () => string | null;
   newCorrelationId?: () => string;
   defaultTimeoutMs?: number;
@@ -55,6 +81,31 @@ const SAFE_PATH = /^\/(?!\/)[A-Za-z0-9\-._~/%]*(\?[A-Za-z0-9\-._~/%=&]*)?$/;
 
 function failed<T>(failure: ApiFailure): ApiResult<T> {
   return { ok: false, failure };
+}
+
+const VERSION_HEADERS = ['X-Generation', 'X-Manifest-Version'] as const;
+
+/** A file body sent by XHR, shaped as a `FetchLike` answer so the one response path serves both. Rejects with a fixed error. */
+function xhrFileSender(createXhr: () => XhrLike, file: { uri: string }): FetchLike {
+  return (url, init) =>
+    new Promise((resolve, reject) => {
+      const xhr = createXhr();
+      const fail = () => reject(new Error('xhr'));
+      xhr.onerror = fail;
+      xhr.onabort = fail;
+      xhr.ontimeout = fail;
+      xhr.onload = () =>
+        resolve({
+          status: xhr.status,
+          headers: { get: name => xhr.getResponseHeader(name) },
+          text: async () => xhr.responseText ?? '',
+        });
+      const signal = init.signal as { addEventListener?: (type: 'abort', listener: () => void) => void } | undefined;
+      signal?.addEventListener?.('abort', () => xhr.abort());
+      xhr.open(init.method, url);
+      Object.entries(init.headers).forEach(([name, value]) => xhr.setRequestHeader(name, value));
+      xhr.send({ uri: file.uri });
+    });
 }
 
 function parseJson(text: string): unknown {
@@ -90,13 +141,31 @@ export function createApiClient(deps: ApiClientDeps = {}) {
     if (req.idempotencyKey !== undefined) {
       headers['Idempotency-Key'] = req.idempotencyKey;
     }
+    for (const name of VERSION_HEADERS) {
+      const value = req.headers?.[name];
+      if (typeof value === 'string' && /^[0-9]{1,15}$/.test(value)) {
+        headers[name] = value;
+      }
+    }
     let body: string | undefined;
-    if (req.body !== undefined) {
+    if (req.file !== undefined) {
+      if (req.body !== undefined || !/^file:\/\/\/?[^\s]+$/.test(req.file.uri) || req.file.uri.includes('..') || req.file.contentType.length === 0) {
+        return failed({ class: 'notSent', code: 'api_unavailable' });
+      }
+      headers['Content-Type'] = req.file.contentType;
+    } else if (req.body !== undefined) {
       headers['Content-Type'] = 'application/json';
       body = JSON.stringify(req.body);
     }
 
-    const doFetch = deps.fetch ?? ((globalThis as { fetch?: FetchLike }).fetch as FetchLike | undefined);
+    const platformXhr = (globalThis as { XMLHttpRequest?: new () => XhrLike }).XMLHttpRequest;
+    const createXhr = deps.xhr ?? (platformXhr ? () => new platformXhr() : undefined);
+    const doFetch =
+      req.file !== undefined
+        ? createXhr
+          ? xhrFileSender(createXhr, req.file)
+          : undefined
+        : deps.fetch ?? ((globalThis as { fetch?: FetchLike }).fetch as FetchLike | undefined);
     if (!doFetch) {
       return failed({ class: 'notSent', code: 'api_unavailable' });
     }

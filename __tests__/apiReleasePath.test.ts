@@ -102,13 +102,27 @@ describe('release path: nothing of the development transport or sign-in outside 
   });
 
   it('no production file outside src/dev carries a harness string (the panel text, the dev token path, the loopback address)', () => {
-    expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create/.test(read(f)))).toEqual([]);
+    expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create|DEV: upload/.test(read(f)))).toEqual([]);
   });
 
   it('the create service files never log and never touch storage', () => {
-    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts']) {
+    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts']) {
       const text = read(path.join(SRC, 'services', 'api', name));
       expect(text).not.toMatch(/console\.|AsyncStorage|Keychain|op-sqlite|getAccessToken/);
     }
+  });
+
+  it('the upload (slice 4) is called only from src/dev and services/api: no production screen uploads', () => {
+    const users = productionFiles.filter(
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && /\buploadPhoto\b|uploadPrecheck|XMLHttpRequest/.test(read(f)),
+    );
+    expect(users).toEqual([]);
+  });
+
+  it('the upload precheck is read only: it never deletes, moves or writes a file', () => {
+    const text = read(path.join(SRC, 'services', 'api', 'uploadPrecheck.ts'));
+    expect(text).not.toMatch(/unlink|moveFile|mkdir|writeFile|copyFile/);
+    const service = read(path.join(SRC, 'services', 'api', 'captureService.ts'));
+    expect(service).not.toMatch(/unlink|moveFile|mkdir|writeFile|copyFile/);
   });
 });
