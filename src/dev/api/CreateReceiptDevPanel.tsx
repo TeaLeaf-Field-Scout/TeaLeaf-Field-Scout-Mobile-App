@@ -46,12 +46,37 @@ export function CreateReceiptDevPanel() {
     setBusy(false);
   }
 
+  async function upload() {
+    if (!session || busy) return;
+    setBusy(true);
+    const out: string[] = [];
+    const result = await captureService.uploadPhoto(session);
+    if (result.ok) {
+      out.push(`upload: HTTP ${result.status} attempts=${result.attempts}`);
+      out.push(`receipt: state=${result.receipt.state} generation=${result.uploaded.generation} manifest=${result.uploaded.manifestVersion} version=${result.uploaded.submissionVersion}`);
+      result.receipt.images.forEach(image => out.push(`image ${image.clientImageId} status=${image.status} imageId=${image.imageId ?? 'null'}`));
+      out.push(`ready to finalize: ${result.uploaded.readyToFinalize ? 'yes' : 'no'}`);
+    } else if (result.kind === 'local') {
+      out.push(`upload: not sent or not verified (${result.reason})`);
+    } else if (result.kind === 'receipt') {
+      out.push(`upload: accepted, receipt failed class=${result.failure.class} code=${result.failure.code} status=${result.failure.status ?? '-'}`);
+    } else {
+      out.push(`upload: failed class=${result.failure.class} code=${result.failure.code} status=${result.failure.status ?? '-'} attempts=${result.attempts}`);
+      if (result.receipt) out.push(`receipt: state=${result.receipt.state} generation=${result.receipt.generation} manifest=${result.receipt.manifestVersion}`);
+    }
+    setLines(out);
+    setBusy(false);
+  }
+
+  const canUpload = session !== null && captureService.hasCreated(session.id);
+
   return (
     <View testID="dev-create-receipt-panel">
       <AppText variant="bodySmall" color="secondary">
-        DEVELOPMENT HARNESS ACTION (not part of the app): create the pending submission, then read the receipt. No upload, no finalize.
+        DEVELOPMENT HARNESS ACTION (not part of the app): create the pending submission and read the receipt; then upload the photo and read the receipt. No finalize.
       </AppText>
       <Button testID="dev-create-receipt" variant="secondary" label="DEV: create + receipt" fullWidth disabled={!session || busy} onPress={run} />
+      <Button testID="dev-upload" variant="secondary" label="DEV: upload photo + receipt" fullWidth disabled={!canUpload || busy} onPress={upload} />
       {lines.map((line, index) => (
         <AppText key={index} variant="bodySmall" testID={`dev-create-receipt-line-${index}`}>
           {line}
