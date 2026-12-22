@@ -391,6 +391,8 @@ describe('Design Kit stays out of production code', () => {
   test('every load of src/dev is a require guarded by __DEV__', () => {
     const loaders = outsideDev.filter((f) => /require\(['"][^'"]*\/dev\//.test(f.text));
     expect(loaders.map((f) => path.join(f.file).split(path.sep).slice(-1)[0]).sort()).toEqual([
+      // Mobile P0 slice 3: the Review step loads the development harness action (create + receipt) the same way.
+      'CaptureStepScreens.tsx',
       // Dashboard D3: the Home screen loads the development-only sample installer the same way.
       'HomeScreen.tsx',
       'MoreScreen.tsx',
@@ -419,6 +421,8 @@ describe('Design Kit stays out of production code', () => {
       'ButtonsSection.tsx',
       // Batch 8: the debug-only controls for the Review Requests device checks (they drive the labelled fake service).
       'CorrectionsDevEntry.tsx',
+      // Mobile P0 slice 3: the debug-only harness action that creates the pending submission and reads its receipt.
+      'CreateReceiptDevPanel.tsx',
       // DB-1: the debug-only local database check (synthetic references, debug gate, synthetic migrations).
       'DbDevEntry.tsx',
       'DesignKitEntry.tsx',

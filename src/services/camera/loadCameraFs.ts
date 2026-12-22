@@ -32,6 +32,7 @@ export function loadCameraFs(): NativeLoad<CameraFs> {
           mkdir: path => RNFS.mkdir(path),
           moveFile: (from, to) => RNFS.moveFile(from, to),
           unlink: path => RNFS.unlink(path),
+          sha256: path => RNFS.hash(path, 'sha256'),
         },
       };
     } catch (error) {
