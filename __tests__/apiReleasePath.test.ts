@@ -102,11 +102,11 @@ describe('release path: nothing of the development transport or sign-in outside 
   });
 
   it('no production file outside src/dev carries a harness string (the panel text, the dev token path, the loopback address)', () => {
-    expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create|DEV: upload/.test(read(f)))).toEqual([]);
+    expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create|DEV: upload|DEV: finalize|DEV: run whole/.test(read(f)))).toEqual([]);
   });
 
   it('the create service files never log and never touch storage', () => {
-    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts']) {
+    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts', 'finalizeAnswer.ts', 'p0Chain.ts']) {
       const text = read(path.join(SRC, 'services', 'api', name));
       expect(text).not.toMatch(/console\.|AsyncStorage|Keychain|op-sqlite|getAccessToken/);
     }
@@ -124,5 +124,18 @@ describe('release path: nothing of the development transport or sign-in outside 
     expect(text).not.toMatch(/unlink|moveFile|mkdir|writeFile|copyFile/);
     const service = read(path.join(SRC, 'services', 'api', 'captureService.ts'));
     expect(service).not.toMatch(/unlink|moveFile|mkdir|writeFile|copyFile/);
+  });
+
+  it('finalize (slice 5) and the chain runner are reached only from services/api and src/dev: no production screen finalizes', () => {
+    const users = productionFiles.filter(
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && /\bfinalizeSubmission\b|runP0Chain|p0Chain|finalizeAnswer|\/finalize['"`]/.test(read(f)),
+    );
+    expect(users).toEqual([]);
+  });
+
+  it('the dev panel is the only caller of the chain runner', () => {
+    const panel = read(path.join(SRC, 'dev', 'api', 'CreateReceiptDevPanel.tsx'));
+    expect(panel).toMatch(/runP0Chain/);
+    expect(panel).toMatch(/finalizeSubmission/);
   });
 });

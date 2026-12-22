@@ -5,6 +5,7 @@ import { Button } from '../../components/buttons/Button';
 import { AppText } from '../../components/common/AppText';
 import { useCaptureState } from '../../features/observations/capture/useCaptureSession';
 import { captureService } from '../../services/api/captureService';
+import { describeFailure, runP0Chain } from '../../services/api/p0Chain';
 
 /**
  * DEVELOPMENT HARNESS ACTION (mobile P0 slice 3): creates the pending submission on the Capture development harness from the
@@ -68,15 +69,50 @@ export function CreateReceiptDevPanel() {
     setBusy(false);
   }
 
+  async function finalizeOnly() {
+    if (!session || busy) return;
+    setBusy(true);
+    const result = await captureService.finalizeSubmission(session);
+    if (!result.ok) {
+      setLines([
+        result.kind === 'local'
+          ? `finalize: not sent or not verified (${result.reason})`
+          : `finalize: failed ${describeFailure(result.failure)} attempts=${result.attempts}${result.receipt ? ` receipt=${result.receipt.state}` : ''}`,
+      ]);
+    } else {
+      const f = result.finalized;
+      setLines([
+        `finalize: ${result.status === 201 ? 'HTTP 201 created' : result.status === 200 ? 'HTTP 200 replay' : 'recovered from the receipt'} receiptCheck=${result.receiptCheck}`,
+        `observation=${f.observationId} revision=${f.revisionId}`,
+        ...f.images.map(image => `image ${image.clientImageId} imageId=${image.imageId}`),
+      ]);
+    }
+    setBusy(false);
+  }
+
+  async function chain() {
+    if (!session || busy) return;
+    setBusy(true);
+    const result = await runP0Chain(captureService, session);
+    setLines([
+      ...result.steps.map(step => `${step.pass ? 'PASS' : 'FAIL'} ${step.name}${step.kept ? ' (kept)' : ''}: ${step.detail}`),
+      result.ok ? 'CHAIN: ALL PASS' : `CHAIN: STOPPED at ${result.stoppedAt}`,
+    ]);
+    setBusy(false);
+  }
+
+  const progress = session ? captureService.progress(session.id) : null;
   const canUpload = session !== null && captureService.hasCreated(session.id);
 
   return (
     <View testID="dev-create-receipt-panel">
       <AppText variant="bodySmall" color="secondary">
-        DEVELOPMENT HARNESS ACTION (not part of the app): create the pending submission and read the receipt; then upload the photo and read the receipt. No finalize.
+        DEVELOPMENT HARNESS ACTION (not part of the app): create the pending submission and read the receipt; then upload the photo, finalize and read the receipt, or run the whole chain in one tap.
       </AppText>
       <Button testID="dev-create-receipt" variant="secondary" label="DEV: create + receipt" fullWidth disabled={!session || busy} onPress={run} />
       <Button testID="dev-upload" variant="secondary" label="DEV: upload photo + receipt" fullWidth disabled={!canUpload || busy} onPress={upload} />
+      <Button testID="dev-finalize" variant="secondary" label="DEV: finalize + receipt" fullWidth disabled={!progress?.created || busy} onPress={finalizeOnly} />
+      <Button testID="dev-chain" variant="secondary" label="DEV: run whole P0 chain" fullWidth disabled={!session || busy} onPress={chain} />
       {lines.map((line, index) => (
         <AppText key={index} variant="bodySmall" testID={`dev-create-receipt-line-${index}`}>
           {line}

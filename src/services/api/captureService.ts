@@ -1,6 +1,6 @@
 /**
- * Capture API service, mobile P0 slices 3-4: create the pending submission (route 1), read its receipt (route 5) and upload the one photo (route 3).
- * NO finalize, NO outbox, NO persistence, NO background transfer: the state below is IN MEMORY ONLY (the persistent outbox is
+ * Capture API service, mobile P0 slices 3-5: create the pending submission (route 1), read its receipt (route 5), upload the one photo
+ * (route 3) and finalize (route 4). NO outbox, NO persistence, NO background transfer: the state below is IN MEMORY ONLY (the persistent outbox is
  * slice 6) and is lost when the app closes.
  *
  * IDEMPOTENCY (owner-accepted design)
@@ -36,6 +36,8 @@ import { PHOTO_CONTENT_TYPE, buildCreateBody } from './pendingSubmissionRequest'
 import type { BuildFailure, CreateRequestBody } from './pendingSubmissionRequest';
 import { parseReceipt } from './receipt';
 import type { Receipt } from './receipt';
+import { parseFinalizeAnswer } from './finalizeAnswer';
+import type { FinalizedState } from './finalizeAnswer';
 import { precheckUpload } from './uploadPrecheck';
 import type { PrecheckFailure } from './uploadPrecheck';
 
@@ -69,6 +71,24 @@ export const UPLOAD_MAX_ATTEMPTS = 3;
 export const UPLOAD_TIMEOUT_MS = 120_000;
 export const MAX_RETRY_WAIT_MS = 30_000;
 const BACKOFF_MS = [1_000, 2_000, 4_000];
+
+export const FINALIZE_MAX_ATTEMPTS = 3;
+export const FINALIZE_TIMEOUT_MS = 30_000;
+
+export type FinalizeLocalFailure = 'noCreate' | 'notReady' | 'answer_inconsistent' | 'receipt_inconsistent';
+
+export type FinalizeOutcome =
+  | {
+      ok: true;
+      /** The HTTP status of the finalize answer (201 first, 200 replay); null when recovered from the receipt. */
+      status: number | null;
+      finalized: FinalizedState;
+      /** `confirmed`: the receipt shows the same finalized ids. `unavailable`: the 2xx stands, the receipt could not be read. */
+      receiptCheck: 'confirmed' | 'unavailable';
+      attempts: number;
+    }
+  | { ok: false; kind: 'local'; reason: FinalizeLocalFailure }
+  | { ok: false; kind: 'api'; failure: ApiFailure; attempts: number; receipt?: Receipt; receiptFailure?: ApiFailure };
 
 export type UploadLocalFailure = PrecheckFailure | 'noCreate' | 'answer_inconsistent' | 'receipt_inconsistent';
 
@@ -134,6 +154,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
   const created = new Map<string, CreatedState>();
   const uploadKeys = new Map<string, string>();
   const uploaded = new Map<string, UploadedState>();
+  const finalizeOps = new Map<string, { key: string; body: { generation: number; manifestVersion: number; submissionVersion: number } }>();
+  const finalized = new Map<string, FinalizedState>();
 
   async function photoFacts(
     session: Pick<CaptureSession, 'photos'>,
@@ -228,6 +250,18 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
         expiresAt: receipt.expiresAt,
         state: receipt.state,
         images: receipt.images,
+      });
+    }
+    const up = uploaded.get(clientId);
+    if (up) {
+      uploaded.set(clientId, {
+        ...up,
+        generation: receipt.generation,
+        manifestVersion: receipt.manifestVersion,
+        submissionVersion: receipt.submissionVersion,
+        state: receipt.state,
+        images: receipt.images,
+        readyToFinalize: receipt.state === 'evidence_pending' && receipt.images.length > 0 && receipt.images.every(i => i.status === 'validated'),
       });
     }
     return { ok: true, status: result.status, receipt };
@@ -325,10 +359,137 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     return { ok: true, status, receipt: r, uploaded: state, attempts };
   }
 
+  /** A finalized receipt with every id present is the source of truth for "finalized". */
+  function fromReceipt(clientId: string, receipt: Receipt): FinalizedState | null {
+    if (receipt.state !== 'finalized' || receipt.observationId === null || receipt.revisionId === null || receipt.images.length === 0) return null;
+    const images: FinalizedState['images'] = [];
+    for (const image of receipt.images) {
+      if (image.imageId === null) return null;
+      images.push({ clientImageId: image.clientImageId, imageId: image.imageId });
+    }
+    return { clientId, state: 'finalized', observationId: receipt.observationId, revisionId: receipt.revisionId, revisionNumber: null, submittedAt: null, images, source: 'receipt' };
+  }
+
+  /** Failures after which the answer may have been lost: the finalize may have committed. */
+  const isAmbiguous = (f: ApiFailure) =>
+    f.code === 'network_error' || f.code === 'timeout' || f.code === 'request_in_progress' || (f.status !== undefined && f.status >= 500);
+
+  /**
+   * Finalizes the submission (route 4) from the state kept after a verified upload, then confirms with the receipt (route 5).
+   * Refuses to send (`notReady`, no network call) unless the kept state says: evidence_pending and every image validated.
+   * One in-memory operation per clientId keeps the key and the exact body: a retry (or a press after success) re-sends BOTH, so a
+   * replay is the stored answer (200). A DEFINITE failure drops the operation (fresh key, rebuilt body next time). A state conflict, a
+   * network failure, a timeout, `request_in_progress` and a 5xx are never taken as failure before the receipt is read: if it shows
+   * `finalized` the result is success with the stored ids (the receipt is the source of truth). Success is never claimed without a
+   * 2xx or a finalized receipt.
+   */
+  async function finalizeSubmission(session: Pick<CaptureSession, 'id'>): Promise<FinalizeOutcome> {
+    const operation = operations.get(session.id);
+    if (!operation || !created.has(operation.clientId)) return { ok: false, kind: 'local', reason: 'noCreate' };
+    const clientId = operation.clientId;
+    let fop = finalizeOps.get(clientId);
+    if (!fop) {
+      const up = uploaded.get(clientId);
+      const ready =
+        up !== undefined &&
+        up.readyToFinalize &&
+        up.state === 'evidence_pending' &&
+        up.images.some(i => i.clientImageId === up.clientImageId && i.status === 'validated');
+      if (!up || !ready) return { ok: false, kind: 'local', reason: 'notReady' };
+      fop = { key: uuid(), body: { generation: up.generation, manifestVersion: up.manifestVersion, submissionVersion: up.submissionVersion } };
+      finalizeOps.set(clientId, fop);
+    }
+    const sent = fop;
+    let attempts = 0;
+    let lastReceipt: Receipt | undefined;
+    let lastReceiptFailure: ApiFailure | undefined;
+    for (;;) {
+      attempts += 1;
+      const result = await client().request<unknown>({
+        method: 'POST',
+        path: `${PENDING_PATH}/${clientId}/finalize`,
+        body: sent.body,
+        idempotencyKey: sent.key,
+        timeoutMs: FINALIZE_TIMEOUT_MS,
+      });
+      if (result.ok) return finishFinalize(clientId, operation.clientImageId, result.status, result.data, attempts);
+      const failure = result.failure;
+      if (failure.class === 'definite') {
+        finalizeOps.delete(clientId); // the failed key stays reserved on the server: the next explicit call is a new request
+        return { ok: false, kind: 'api', failure, attempts };
+      }
+      if (failure.class === 'auth' || failure.class === 'notSent') return { ok: false, kind: 'api', failure, attempts };
+      if (failure.class === 'stateConflict' || isAmbiguous(failure)) {
+        const read = await getReceipt(clientId);
+        if (read.ok) {
+          lastReceipt = read.receipt;
+          const done = fromReceipt(clientId, read.receipt);
+          if (done) {
+            finalized.set(clientId, done);
+            return { ok: true, status: null, finalized: done, receiptCheck: 'confirmed', attempts };
+          }
+        } else {
+          lastReceiptFailure = read.failure;
+        }
+        if (failure.class === 'stateConflict') {
+          return { ok: false, kind: 'api', failure, attempts, ...(lastReceipt ? { receipt: lastReceipt } : {}), ...(lastReceiptFailure ? { receiptFailure: lastReceiptFailure } : {}) };
+        }
+      }
+      if (failure.class !== 'retryable' || attempts >= FINALIZE_MAX_ATTEMPTS) {
+        return { ok: false, kind: 'api', failure, attempts, ...(lastReceipt ? { receipt: lastReceipt } : {}), ...(lastReceiptFailure ? { receiptFailure: lastReceiptFailure } : {}) };
+      }
+      const wait = failure.retryAfterMs ?? BACKOFF_MS[Math.min(attempts - 1, BACKOFF_MS.length - 1)];
+      if (wait > MAX_RETRY_WAIT_MS) return { ok: false, kind: 'api', failure, attempts };
+      await sleep(wait); // the same key and the same body are sent again
+    }
+  }
+
+  async function finishFinalize(clientId: string, clientImageId: string, status: number, data: unknown, attempts: number): Promise<FinalizeOutcome> {
+    const answer = parseFinalizeAnswer(data);
+    if ((status !== 201 && status !== 200) || !answer || !answer.images.some(i => i.clientImageId === clientImageId)) {
+      return { ok: false, kind: 'local', reason: 'answer_inconsistent' };
+    }
+    const state: FinalizedState = {
+      clientId,
+      state: 'finalized',
+      observationId: answer.observationId,
+      revisionId: answer.revisionId,
+      revisionNumber: answer.revisionNumber,
+      submittedAt: answer.submittedAt,
+      images: answer.images,
+      source: status === 201 ? 'created' : 'replay',
+    };
+    const read = await getReceipt(clientId);
+    let receiptCheck: 'confirmed' | 'unavailable' = 'unavailable';
+    if (read.ok) {
+      const r = read.receipt;
+      const same =
+        r.state === 'finalized' &&
+        r.observationId === state.observationId &&
+        r.revisionId === state.revisionId &&
+        state.images.every(i => r.images.some(x => x.clientImageId === i.clientImageId && x.imageId === i.imageId));
+      if (!same) return { ok: false, kind: 'local', reason: 'receipt_inconsistent' };
+      receiptCheck = 'confirmed';
+    }
+    finalized.set(clientId, state);
+    return { ok: true, status, finalized: state, receiptCheck, attempts };
+  }
+
   return {
     createPendingSubmission,
     getReceipt,
     uploadPhoto,
+    finalizeSubmission,
+    getFinalizedState: (clientId: string): FinalizedState | undefined => finalized.get(clientId),
+    /** What this session of the app already has in memory (the dev chain runner skips what is done). */
+    progress: (sessionId: string): { created: boolean; uploaded: boolean; finalized: boolean } => {
+      const op = operations.get(sessionId);
+      return {
+        created: op !== undefined && created.has(op.clientId),
+        uploaded: op !== undefined && uploaded.get(op.clientId)?.readyToFinalize === true,
+        finalized: op !== undefined && finalized.has(op.clientId),
+      };
+    },
     getUploadedState: (clientId: string): UploadedState | undefined => uploaded.get(clientId),
     /** True once a create has succeeded for this session (the dev panel enables Upload on it). */
     hasCreated: (sessionId: string): boolean => {
@@ -342,6 +503,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       created.clear();
       uploadKeys.clear();
       uploaded.clear();
+      finalizeOps.clear();
+      finalized.clear();
     },
   };
 }
