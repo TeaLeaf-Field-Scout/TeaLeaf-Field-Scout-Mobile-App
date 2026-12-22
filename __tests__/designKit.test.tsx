@@ -397,6 +397,8 @@ describe('Design Kit stays out of production code', () => {
       // Dashboard D6: the Profile screen loads it to know whether the Home data is the labelled sample.
       'ProfileScreen.tsx',
       'RootNavigator.tsx',
+      // Mobile P0 slice 1: the API base URL config loads the debug-only address the same way (release gets null).
+      'apiConfig.ts',
       // DB-1: the persistence switch loads the debug workspace wiring the same way (release gets no manager).
       'persistence.ts',
     ]);
@@ -432,8 +434,12 @@ describe('Design Kit stays out of production code', () => {
       'demoAuthAdapter.ts',
       'demoConnectivity.ts',
       'demoRecovery.ts',
+      // Mobile P0 slice 1: the debug-only API address (loaded only by apiConfig.ts, behind __DEV__).
+      'devApiConfig.ts',
       // DB-2 step 10: the debug-only device hooks for the draft and photo stores (counts, 100 autosaves, integrity, storage-full injection, photo-file consistency).
       'draftDevActions.ts',
+      // Mobile P0 slice 2: the debug-only sign-in against the development harness (installed by installAuthDemo.ts).
+      'harnessAuthAdapter.ts',
       'installAuthDemo.ts',
       // Dashboard D3: the development-only Home sample installer (loaded only by HomeScreen, behind __DEV__).
       'installHomeSample.ts',

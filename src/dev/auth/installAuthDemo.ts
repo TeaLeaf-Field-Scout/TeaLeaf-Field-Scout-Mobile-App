@@ -1,5 +1,6 @@
 // DEBUG ONLY. Loaded through `require` inside a `__DEV__` check (see RootNavigator).
 import { installDemoAuth } from './demoAuthAdapter';
+import { installHarnessAuth } from './harnessAuthAdapter';
 import { installDemoRecovery } from './demoRecovery';
 
 /**
@@ -9,5 +10,7 @@ import { installDemoRecovery } from './demoRecovery';
  */
 export function installAuthDemo(): void {
   installDemoAuth();
+  // Worker IDs of the development harness (dev-user-...) sign in against it; every other ID keeps the demo answer.
+  installHarnessAuth();
   installDemoRecovery();
 }
