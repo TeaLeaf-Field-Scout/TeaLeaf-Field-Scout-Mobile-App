@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { requestOfflineUnlock, requestSignIn } from './authPort';
+import { clearSession } from './sessionPort';
 import { runSignInGate } from './signInGate';
 import type { SignInRequest, SignInResult } from './authPort';
 
@@ -41,7 +42,14 @@ const initial = {
   rememberedWorkerId: '',
 };
 
-export const useAuthStore = create<AuthState>((set, get) => {
+export const useAuthStore = create<AuthState>((set, get, api) => {
+  // The in-memory session (token, estate, division) goes with ANY change from signed in to signed out, in the same step as the
+  // change itself. `signOut` stays the one-flag change it always was, and drafts, photos and the database are not touched here.
+  api.subscribe((state, previous) => {
+    if (previous.signedIn && !state.signedIn) {
+      clearSession();
+    }
+  });
   /**
    * An accepted sign-in passes the sign-in gate first (DB-2 step 8; `signInGate.ts`, which opens the worker's local workspace in a
    * debug build). If this process already opened a different workspace the worker is NOT signed in and is told to restart the
@@ -49,6 +57,8 @@ export const useAuthStore = create<AuthState>((set, get) => {
    */
   const enter = async (result: SignInResult): Promise<SignInResult> => {
     if ((await runSignInGate()) === 'restartRequired') {
+      // Not signed in, so no session may stay behind.
+      clearSession();
       return { kind: 'restartRequired' };
     }
     set({ signedIn: true });
@@ -87,6 +97,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     signOut: () => set({ signedIn: false }),
 
-    reset: () => set({ ...initial }),
+    reset: () => {
+      clearSession();
+      set({ ...initial });
+    },
   };
 });
