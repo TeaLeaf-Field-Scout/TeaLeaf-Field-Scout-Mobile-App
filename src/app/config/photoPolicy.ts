@@ -3,8 +3,16 @@
  * set (assignment contract 5.13). The ONE place these numbers live: the count is still pending policy approval.
  * Task photo rules come from the assignment itself; only the app's cap for a Task is here (contract 4.11).
  */
-export const OBSERVATION_MIN_PHOTOS = 5;
-export const OBSERVATION_MAX_PHOTOS = 10;
+/**
+ * P0 SWITCH (mobile P0 slice 3, compat item 14). The Capture API of P0 rejects any photo count other than exactly 1
+ * (`photoLimits` 1 and 1, 422 `photo_count_out_of_range`). While this is `true`, the one-photo rule REPLACES the 5-10 rule for
+ * every observation. Set it to `false` to restore 5-10; nothing else needs to change.
+ */
+export const P0_SINGLE_PHOTO = true;
+/** The two positions of the switch (exported so a test can check both). */
+export const photoLimitsFor = (single: boolean): { min: number; max: number } => (single ? { min: 1, max: 1 } : { min: 5, max: 10 });
+export const OBSERVATION_MIN_PHOTOS = photoLimitsFor(P0_SINGLE_PHOTO).min;
+export const OBSERVATION_MAX_PHOTOS = photoLimitsFor(P0_SINGLE_PHOTO).max;
 /** A Task holds at most this many photos, or the assignment's minimum if that is higher. */
 export const TASK_PHOTO_CAP = 10;
 

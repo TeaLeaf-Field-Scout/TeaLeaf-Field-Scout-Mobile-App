@@ -25,4 +25,9 @@ export interface FsLike {
 export interface CameraFs extends FsLike {
   /** The app-private files directory (RNFS `DocumentDirectoryPath`). */
   readonly privateRoot: string;
+  /**
+   * OPTIONAL read-only SHA-256 of a file (RNFS `hash(path, 'sha256')`), as lowercase hex. Added for the P0 manifest (slice 3). It is
+   * UNVERIFIED on a device; when it is missing or rejects, the caller reports `hash_unavailable`. No JS hashing exists as a fallback.
+   */
+  sha256?(path: string): Promise<string>;
 }

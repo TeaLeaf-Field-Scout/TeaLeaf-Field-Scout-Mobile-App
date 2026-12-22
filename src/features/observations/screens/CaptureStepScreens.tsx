@@ -27,6 +27,11 @@ import { NavigationRouteContext, useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
 
+/** DEBUG ONLY (mobile P0 slice 3): the development harness action, loaded through a `require` inside `__DEV__`; absent from a release bundle. */
+const CreateReceiptDevPanel = __DEV__
+  ? (require('../../../dev/api/CreateReceiptDevPanel') as typeof import('../../../dev/api/CreateReceiptDevPanel')).CreateReceiptDevPanel
+  : null;
+
 /**
  * The four capture routes (F3.2), as the wizard shell. Each shows the stepper and
  * says plainly what this version can and cannot do at that step. NOTHING is
@@ -328,6 +333,7 @@ export function CaptureReviewScreen() {
           </CollapsibleDetails>
         </>
       ) : null}
+      {CreateReceiptDevPanel ? <CreateReceiptDevPanel /> : null}
       <DiscardObservationDialog
         visible={discardOpen}
         onCancel={() => setDiscardOpen(false)}

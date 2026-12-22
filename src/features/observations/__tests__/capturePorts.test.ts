@@ -202,6 +202,8 @@ describe('production safety', () => {
       'CaptureStepScreens.tsx',
       // The captured photos review route (Camera module, C6.7) reads the session's photos and removes one.
       'CapturedPhotosRoute.tsx',
+      // Mobile P0 slice 3: the DEBUG-only harness action reads the session (photo, location, details) to create the pending submission; loaded through a guarded require only.
+      'CreateReceiptDevPanel.tsx',
       // Resume and Discard of a saved draft (DB-2 step 9, owner-approved) are explicit actions on the capture session; the Draft details screen only calls them.
       'DraftDetailsScreen.tsx',
       'LocationPreviewMap.tsx',
@@ -218,6 +220,8 @@ describe('production safety', () => {
       'SaveStatusNotice.tsx',
       // The camera capture sink (Camera module, C6.1) delivers a captured photo into the session.
       'cameraCaptureSink.ts',
+      // Mobile P0 slice 3: the create service reads the session's photo, location and details to build the request body (reached only from the DEBUG panel).
+      'captureService.ts',
       'captureWizard.tsx',
       // The words and lists of the Step 4 form (shared by the wizard and the Review Requests revision): the pure catalogue only.
       'detailsFormModel.ts',
@@ -230,6 +234,9 @@ describe('production safety', () => {
       'installPersistence.ts',
       // Sign-out (DB-2 step 8): after the in-memory Task photos are deleted it lets the pending draft saves of the observation finish, then locks the workspace.
       'localWork.ts',
+      // Mobile P0 slice 3: the create request mapper and its provisional catalogue mapping read the session's details type and fields (reached only from the DEBUG panel).
+      'pendingSubmissionRequest.ts',
+      'provisionalCatalogueMapping.ts',
       'revisionPhotos.ts',
       'startupStagingScan.ts',
       // The Task completion photo set (Batch 7): a second instance of the capture reducer, kept with the camera module.

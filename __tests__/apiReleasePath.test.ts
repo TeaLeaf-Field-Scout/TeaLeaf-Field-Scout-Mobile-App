@@ -87,4 +87,28 @@ describe('release path: nothing of the development transport or sign-in outside 
     const users = productionFiles.filter(f => /installAuthDemo/.test(read(f)));
     expect(users.map(f => path.join(f))).toEqual([path.join(SRC, 'navigation', 'RootNavigator.tsx')]);
   });
+
+  it('the create service, mapper and provisional catalogue are reached only from services/api and src/dev', () => {
+    const users = productionFiles.filter(
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && /from\s+['"][^'"]*(captureService|pendingSubmissionRequest|provisionalCatalogueMapping)['"]/.test(read(f)),
+    );
+    expect(users).toEqual([]);
+  });
+
+  it('the create dev panel is loaded only through a require inside an __DEV__ ternary with a null branch', () => {
+    const screen = read(path.join(SRC, 'features', 'observations', 'screens', 'CaptureStepScreens.tsx'));
+    expect(screen).toMatch(/const CreateReceiptDevPanel = __DEV__\s*\?\s*\(require\('\.\.\/\.\.\/\.\.\/dev\/api\/CreateReceiptDevPanel'\)[\s\S]*?:\s*null;/);
+    expect(productionFiles.filter(f => /CreateReceiptDevPanel/.test(read(f)))).toEqual([path.join(SRC, 'features', 'observations', 'screens', 'CaptureStepScreens.tsx')]);
+  });
+
+  it('no production file outside src/dev carries a harness string (the panel text, the dev token path, the loopback address)', () => {
+    expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create/.test(read(f)))).toEqual([]);
+  });
+
+  it('the create service files never log and never touch storage', () => {
+    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts']) {
+      const text = read(path.join(SRC, 'services', 'api', name));
+      expect(text).not.toMatch(/console\.|AsyncStorage|Keychain|op-sqlite|getAccessToken/);
+    }
+  });
 });
