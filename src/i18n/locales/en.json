@@ -1216,5 +1216,56 @@
       "title": "Restart the app to continue",
       "body": "This phone is already set up for another account. Close the app completely, open it again, then sign in."
     }
+  },
+  "submit": {
+    "button": "Submit observation",
+    "retry": "Try again",
+    "submitting": "Submitting…",
+    "done": "Done",
+    "edit": "Edit details",
+    "reviewBody": "Submitting sends this observation and its photo to the server. Your entries stay on this device until you press Done after a confirmed submit.",
+    "ready": {
+      "title": "Ready to submit",
+      "body": "Submitting sends the observation and its photo, then confirms it with the server."
+    },
+    "blockedTitle": "Before you can submit:",
+    "blocked": {
+      "location": "Record a device location with its accuracy."
+    },
+    "progress": {
+      "creating": "Creating your observation…",
+      "uploading": "Uploading the photo…",
+      "finalizing": "Finalizing…",
+      "confirming": "Confirming…",
+      "keepOpen": "Keep the app open until this finishes."
+    },
+    "success": {
+      "title": "Observation submitted",
+      "already": "Already submitted",
+      "body": "The server confirmed this observation.",
+      "observationId": "Observation ID",
+      "revisionId": "Revision ID",
+      "status": "Status",
+      "finalized": "Finalized",
+      "other": "Received"
+    },
+    "error": {
+      "title": "Not submitted",
+      "signIn": "Your sign-in has ended. Sign out and sign in again to continue. Unsent work in this build may be cleared.",
+      "notAllowed": "This account is not allowed to submit observations.",
+      "location": "The location must be a device location with its accuracy. Go back and record it again.",
+      "photo": "The photo could not be accepted. Check that exactly one photo is kept, then try again.",
+      "photoPrepare": "The photo could not be prepared on this device. Try again.",
+      "details": "Some entries are incomplete. Edit the details, then try again.",
+      "incomplete": "The server says the observation is incomplete. Try again; if it repeats, start a new observation.",
+      "rejected": "The server could not accept this observation. Check your entries, then try again.",
+      "expired": "This submission has expired. Start a new observation.",
+      "quarantined": "This submission was held for review and cannot be sent. Start a new observation.",
+      "alreadyFinalized": "This observation was already submitted.",
+      "stale": "This observation changed on the server. Start a new observation.",
+      "tryAgain": "No connection, or the server is busy. Try again.",
+      "unavailable": "Submitting is not available in this build.",
+      "verify": "We could not confirm the result. Try again to check it."
+    }
   }
 }

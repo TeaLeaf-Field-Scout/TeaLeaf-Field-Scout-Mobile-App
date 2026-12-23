@@ -716,7 +716,13 @@ describe('routes and scope', () => {
       const text = code(srcFile(...file));
       expect(text).not.toMatch(/AsyncStorage|MMKV|SecureStore|Keychain|sqlite|SqlCipher|fetch\(|XMLHttpRequest|axios|zustand|useAppStore|useAuthStore|PermissionsAndroid|Geolocation|vision-camera|react-native-permissions|BackHandler/);
       expect(text).not.toMatch(/checklist/i);
-      expect(text).not.toMatch(/\b(draft|submit|sync)\w*/i);
+      // Mobile P0 Submit slice: the Review screen names the guarded Submit controller, its gate and its UI type (nothing else about submitting).
+      const withoutGuardedSubmit = text
+        .replace(/'\.\.\/submit\/\w+'/g, '')
+        .replace(/\b(SubmitHost|SubmitUi|isSubmitAvailable)\b/g, '')
+        .replace(/'submit\.[\w.]+'/g, '')
+        .replace(/\bsubmitGate\b|\bsubmitUi\b/g, '');
+      expect(withoutGuardedSubmit).not.toMatch(/\b(draft|submit|sync)\w*/i);
     }
   });
 
@@ -724,7 +730,7 @@ describe('routes and scope', () => {
     const screens = code(srcFile('features', 'observations', 'screens', 'CaptureStepScreens.tsx'));
     // Only the Validation / Review & Submit screen (the other screens legitimately test their own lists).
     const review = screens.slice(screens.indexOf('export function CaptureReviewScreen'));
-    expect(review).not.toMatch(/isValid|required\w*\s*[:=]|duplicate|missingField|\.length\s*[<>=]|disabled/i);
+    expect(review.replace(/disabled=\{ui\?\.locked\}/g, '')).not.toMatch(/isValid|required\w*\s*[:=]|duplicate|missingField|\.length\s*[<>=]|disabled/i);
     expect(review.match(/validateDetails\(/g)).toHaveLength(1);
     expect(code(srcFile('features', 'observations', 'screens', 'captureWizard.tsx'))).not.toMatch(/isValid|validate\w*\(|duplicate|missingField/i);
   });

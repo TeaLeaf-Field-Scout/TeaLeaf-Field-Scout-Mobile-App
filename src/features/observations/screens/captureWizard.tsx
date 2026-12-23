@@ -290,6 +290,18 @@ export interface CaptureWizardLayoutProps {
   nextNote?: React.ReactNode;
   /** Replaces the text of the primary action (default: "Next"), already translated. */
   nextLabel?: string;
+  /**
+   * The primary footer action of the LAST step, where Next would be (the real Submit action, mobile P0 Submit slice). Ignored on
+   * the other steps.
+   */
+  primaryAction?: React.ReactNode;
+  /**
+   * A submit is running: the footer Back, the App Bar Back and the Android system Back (and the iOS swipe) do nothing until it
+   * ends. The extra footer actions are the caller's to disable.
+   */
+  locked?: boolean;
+  /** Hides the footer Back (after a confirmed submit only Done is offered). */
+  hideBack?: boolean;
 }
 
 /**
@@ -314,7 +326,7 @@ export interface CaptureWizardLayoutProps {
  * Capture tab) are left alone. The listener is removed when the screen or the step
  * changes or the screen unmounts.
  */
-export function CaptureWizardLayout({ step, children, extraFooter, last = false, nextDisabled = false, nextNote, nextLabel }: CaptureWizardLayoutProps) {
+export function CaptureWizardLayout({ step, children, extraFooter, last = false, nextDisabled = false, nextNote, nextLabel, primaryAction, locked = false, hideBack = false }: CaptureWizardLayoutProps) {
   const { t } = useTranslation();
   const navigation = useNavigation<Navigation>();
   const state = useCaptureState();
@@ -322,6 +334,8 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
 
   const navigationRef = useRef(navigation);
   navigationRef.current = navigation;
+  const lockedRef = useRef(locked);
+  lockedRef.current = locked;
 
   const index = CAPTURE_STEPS.indexOf(step);
   const previousStep = CAPTURE_STEPS[index - 1] as CaptureStep | undefined;
@@ -345,6 +359,9 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
 
   /** One Back, from the footer or the App Bar: the previous view of this route, or the previous route. */
   const goBack = () => {
+    if (lockedRef.current) {
+      return; // a submit is running
+    }
     if (previousOnSameRoute && previousStep) {
       dispatchCapture({ type: 'goToStep', step: previousStep, now: Date.now() });
       return;
@@ -353,7 +370,7 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
   };
 
   useEffect(() => {
-    if (!previousOnSameRoute || !previousStep) {
+    if ((!previousOnSameRoute || !previousStep) && !locked) {
       return undefined;
     }
     const target = navigationRef.current as unknown as {
@@ -373,12 +390,16 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
         return;
       }
       event.preventDefault();
+      // While a submit runs a Back press is swallowed: it neither leaves the route nor changes the step.
+      if (lockedRef.current || !previousOnSameRoute || !previousStep) {
+        return;
+      }
       dispatchCapture({ type: 'goToStep', step: previousStep, now: Date.now() });
     });
     return () => {
       unsubscribe();
     };
-  }, [previousOnSameRoute, previousStep, step]);
+  }, [previousOnSameRoute, previousStep, step, locked]);
 
   return (
     <AuthLayout
@@ -402,12 +423,14 @@ export function CaptureWizardLayout({ step, children, extraFooter, last = false,
             {nextNote}
             {!last ? (
               <Button testID="capture-next" label={nextLabel ?? t('capture.next')} fullWidth disabled={nextDisabled} onPress={goNext} />
-            ) : null}
+            ) : (
+              primaryAction ?? null
+            )}
             {/* While the keyboard is open the footer sits on top of it, so only the main action stays: the secondary actions
                 come back when it closes, and the App Bar shows its Back arrow meanwhile. This gives the form the room it needs. */}
             {keyboardOpen && !last ? null : (
               <>
-                <Button testID="capture-back" variant="secondary" label={t('nav.back')} fullWidth onPress={goBack} />
+                {hideBack ? null : <Button testID="capture-back" variant="secondary" label={t('nav.back')} fullWidth disabled={locked} onPress={goBack} />}
                 {extraFooter}
               </>
             )}

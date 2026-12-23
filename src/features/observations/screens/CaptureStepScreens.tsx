@@ -18,6 +18,8 @@ import type { DetailsBlurField } from './details/DetailsForm';
 import { captureItems, inlineErrors, itemsToFix, noticeItems, photoCounterText, summaryItems } from './details/detailsReviewText';
 import type { Translate } from './details/detailsReviewText';
 import { SummaryCard, ValidationResultView } from './details/DetailsReviewViews';
+import { isSubmitAvailable } from '../submit/submitGate';
+import type { SubmitUi } from '../submit/submitUi';
 import { discardCaptureSession, dispatchCapture, useCaptureState } from '../capture/useCaptureSession';
 import { needsQualityReview, reviewItems, summarizeReview } from '../capture/photoReviewModel';
 import { DiscardObservationDialog } from './DiscardObservationDialog';
@@ -30,6 +32,16 @@ import type { RootStackParamList } from '../../../navigation/types';
 /** DEBUG ONLY (mobile P0 slice 3): the development harness action, loaded through a `require` inside `__DEV__`; absent from a release bundle. */
 const CreateReceiptDevPanel = __DEV__
   ? (require('../../../dev/api/CreateReceiptDevPanel') as typeof import('../../../dev/api/CreateReceiptDevPanel')).CreateReceiptDevPanel
+  : null;
+
+/**
+ * DEBUG ONLY (mobile P0 Submit slice): the real "Submit observation" controller. It imports the API layer (`captureService`, `runP0Chain`)
+ * and so the PROVISIONAL catalogue mapping, therefore it is loaded ONLY through this `__DEV__` guarded `require` and is `null` in a
+ * release bundle. NOTHING else in this file (or in any screen) may import `services/api`, `submit/*` or `dev/*` at the top level;
+ * `apiReleasePath.test.ts` checks that. The `submitGate` module is the only `submit/` file imported plainly (it imports no API layer).
+ */
+const SubmitHost = __DEV__
+  ? (require('../submit/SubmitHost') as typeof import('../submit/SubmitHost')).SubmitHost
   : null;
 
 /**
@@ -299,30 +311,44 @@ export function CaptureReviewScreen() {
       ].join(' · ')
     : '';
 
-  return (
+  const discardNow = () => {
+    discardCaptureSession();
+    setDiscardOpen(false);
+    navigation.popTo('MainTabs', { screen: 'Capture' });
+  };
+
+  /** The Review view. `ui` is set only when the real Submit action is on (a development build with an API base URL). */
+  const renderReview = (ui?: SubmitUi) => (
     <CaptureWizardLayout
       step="review"
       last
+      primaryAction={ui?.primaryAction}
+      locked={ui?.locked}
+      hideBack={ui?.hideBack}
       extraFooter={
-        <Button
-          testID="capture-discard"
-          variant="secondary"
-          label={t('capture.discard')}
-          fullWidth
-          onPress={() => setDiscardOpen(true)}
-        />
+        ui?.hideBack ? null : (
+          <Button
+            testID="capture-discard"
+            variant="secondary"
+            label={t('capture.discard')}
+            fullWidth
+            disabled={ui?.locked}
+            onPress={() => setDiscardOpen(true)}
+          />
+        )
       }
     >
       <CaptureViewHeading step="review" />
-      <InlineMessage testID="capture-review-notice" tone="info" title={t('capture.reviewShort')} />
+      {ui ? null : <InlineMessage testID="capture-review-notice" tone="info" title={t('capture.reviewShort')} />}
       {session ? (
         <>
           <AppText variant="bodyDefault" testID="capture-review-summary">
             {summaryLine}
           </AppText>
+          {ui ? ui.body : null}
           <CollapsibleDetails testID="capture-review-all" label={t('capture.allEntries')} errorOpen={toFix?.any}>
             <AppText variant="bodySmall" color="secondary" testID="capture-review-body">
-              {t('capture.reviewBody')}
+              {ui ? t('submit.reviewBody') : t('capture.reviewBody')}
             </AppText>
             <SummaryCard title={t('details.review.sectionDetails')} rows={entries} />
             <SummaryCard
@@ -334,15 +360,29 @@ export function CaptureReviewScreen() {
         </>
       ) : null}
       {CreateReceiptDevPanel ? <CreateReceiptDevPanel /> : null}
-      <DiscardObservationDialog
-        visible={discardOpen}
-        onCancel={() => setDiscardOpen(false)}
-        onConfirm={() => {
-          discardCaptureSession();
-          setDiscardOpen(false);
-          navigation.popTo('MainTabs', { screen: 'Capture' });
-        }}
-      />
+      <DiscardObservationDialog visible={discardOpen} onCancel={() => setDiscardOpen(false)} onConfirm={discardNow} />
     </CaptureWizardLayout>
   );
+
+  if (SubmitHost && session && isSubmitAvailable()) {
+    const blockedReasons = [
+      ...(toFix?.items.map(item => item.text) ?? []),
+      ...(session.locationEvidence ? [] : [t('submit.blocked.location')]),
+    ];
+    return (
+      <SubmitHost
+        session={session}
+        blockedReasons={blockedReasons}
+        // Done: only after a CONFIRMED finalized receipt (the host offers it nowhere else). Discarding the session also removes its staged photo.
+        onDone={discardNow}
+        onEdit={() => {
+          dispatchCapture({ type: 'goToStep', step: 'details', now: Date.now() });
+          navigation.popTo('CaptureDetails', { showErrors: true });
+        }}
+      >
+        {renderReview}
+      </SubmitHost>
+    );
+  }
+  return renderReview();
 }

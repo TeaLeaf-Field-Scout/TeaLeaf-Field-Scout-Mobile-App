@@ -481,6 +481,11 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     uploadPhoto,
     finalizeSubmission,
     getFinalizedState: (clientId: string): FinalizedState | undefined => finalized.get(clientId),
+    /** The finalized result of this capture session, when it has one in memory (the Submit screen shows it again on return). */
+    finalizedFor: (sessionId: string): FinalizedState | undefined => {
+      const op = operations.get(sessionId);
+      return op ? finalized.get(op.clientId) : undefined;
+    },
     /** What this session of the app already has in memory (the dev chain runner skips what is done). */
     progress: (sessionId: string): { created: boolean; uploaded: boolean; finalized: boolean } => {
       const op = operations.get(sessionId);

@@ -25,3 +25,9 @@ jest.mock('./src/app/config/photoPolicy', () => {
     missingPhotos: count => Math.max(0, requirement.min - count),
   };
 });
+
+// Mobile P0 Submit slice: the older Review tests describe the Review step WITHOUT the real Submit action, so it is off by default in
+// Jest. The Submit tests turn it on with `isSubmitAvailable.mockReturnValue(true)`.
+jest.mock('./src/features/observations/submit/submitGate', () => ({
+  isSubmitAvailable: jest.fn(() => false),
+}));
