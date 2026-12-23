@@ -111,4 +111,43 @@ describe('runP0Chain', () => {
       s.mockRestore();
     });
   });
+
+  describe('additive Submit-slice fields', () => {
+    it('onProgress announces each step that actually runs, in order (confirming is the receipt), and kept steps are not announced', async () => {
+      const { service, session } = setup();
+      const steps: string[] = [];
+      await runP0Chain(service, session, { onProgress: s => steps.push(s) });
+      expect(steps).toEqual(['create', 'upload', 'finalize', 'receipt']);
+      const again: string[] = [];
+      await runP0Chain(service, session, { onProgress: s => again.push(s) });
+      expect(again).toEqual(['finalize', 'receipt']);
+    });
+
+    it('a throwing progress callback never breaks the chain', async () => {
+      const { service, session } = setup();
+      const result = await runP0Chain(service, session, { onProgress: () => { throw new Error('ui'); } });
+      expect(result.ok).toBe(true);
+    });
+
+    it('success carries the finalized ids, the finalize status (201, then 200 replay) and the receipt state', async () => {
+      const { service, session } = setup();
+      const first = await runP0Chain(service, session);
+      expect([first.finalizeStatus, first.receiptState, first.finalized?.observationId, first.finalized?.revisionId]).toEqual([201, 'finalized', 'OBS-000123', 'OBSR-000123-1']);
+      const again = await runP0Chain(service, session);
+      expect(again.finalizeStatus).toBe(200);
+    });
+
+    it('a failed step carries a typed failure (api, local) and detail text is unchanged', async () => {
+      const a = setup();
+      a.backend.inject.finalize.push({ result: fail(410, 'submission_expired') });
+      const apiFail = await runP0Chain(a.service, a.session);
+      expect(apiFail.steps[apiFail.steps.length - 1].failure).toMatchObject({ kind: 'api', failure: { class: 'stateConflict', code: 'submission_expired' } });
+      const b = setup();
+      b.fs.exists.mockResolvedValueOnce(false);
+      const localFail = await runP0Chain(b.service, b.session);
+      expect(localFail.stoppedAt).toBe('upload');
+      expect(localFail.steps[localFail.steps.length - 1].failure?.kind).toBe('local');
+      expect(localFail.steps[localFail.steps.length - 1].detail).toBe("not sent or not verified (file_missing)");
+    });
+  });
 });

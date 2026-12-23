@@ -218,6 +218,8 @@ describe('production safety', () => {
       'MapLocationPanel.tsx',
       // The save-status notice (DB-2 step 9): "Saved on this phone" only after a committed autosave; moved out of captureWizard.tsx, which must not mention drafts.
       'SaveStatusNotice.tsx',
+      // Mobile P0 Submit slice: the DEBUG-only Submit controller reads the session; loaded through a guarded require only.
+      'SubmitHost.tsx',
       // The camera capture sink (Camera module, C6.1) delivers a captured photo into the session.
       'cameraCaptureSink.ts',
       // Mobile P0 slice 3: the create service reads the session's photo, location and details to build the request body (reached only from the DEBUG panel).
