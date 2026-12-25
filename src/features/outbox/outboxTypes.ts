@@ -109,6 +109,8 @@ export interface NewOperation {
 
 /** Entry columns that may change without a state change, or together with one. */
 export interface EntryPatch {
+  /** Only a manual retry resets the count (slice O3). */
+  attemptsTotal?: number;
   nextAttemptAt?: number | null;
   lastFailureClass?: string | null;
   lastFailureCode?: string | null;
@@ -141,7 +143,7 @@ export type OperationResult =
   /** Not done and not refused: the next send uses the SAME key and the SAME saved body. */
   | { readonly kind: 'retry' }
   /** A definite refusal: a fresh key and a rebuilt body next time (the server keeps the failed key reserved). */
-  | { readonly kind: 'rotate'; readonly idempotencyKey: string };
+  | { readonly kind: 'rotate'; readonly idempotencyKey: string; /** Keep the saved body and hash (a body that cannot be rebuilt: create, upload). */ readonly keepBody?: boolean };
 
 /** Runs inside the same database transaction as the entry insert (slice O4: photo hand-off and draft removal). */
 export type EnqueueHook = (tx: DatabaseTransaction) => Promise<void>;
@@ -169,6 +171,8 @@ export interface EntryList {
   readonly entries: readonly OutboxEntry[];
   /** Ids of this owner's entries that belong to another estate or division (the runner pauses them as `paused_scope`). */
   readonly outOfScopeIds: readonly string[];
+  /** The same entries, in full: the runner needs each one's own estate and division to pause it (slice O3). Still only this owner's. */
+  readonly outOfScope: readonly OutboxEntry[];
 }
 
 export interface UnsentCount {

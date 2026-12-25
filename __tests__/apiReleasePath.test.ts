@@ -131,7 +131,7 @@ describe('release path: nothing of the development transport or sign-in outside 
 
   it('the create service, mapper and provisional catalogue are reached only from services/api, src/dev and the guarded submit/ folder', () => {
     const users = productionFiles.filter(
-      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inSubmit(f) && /from\s+['"][^'"]*(captureService|pendingSubmissionRequest|provisionalCatalogueMapping)['"]/.test(read(f)),
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inSubmit(f) && !inOutbox(f) && /from\s+['"][^'"]*(captureService|pendingSubmissionRequest|provisionalCatalogueMapping)['"]/.test(read(f)),
     );
     expect(users).toEqual([]);
   });
@@ -155,7 +155,7 @@ describe('release path: nothing of the development transport or sign-in outside 
 
   it('the upload (slice 4) is called only from src/dev and services/api: no production screen uploads', () => {
     const users = productionFiles.filter(
-      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && /\buploadPhoto\b|uploadPrecheck|XMLHttpRequest/.test(read(f)),
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inOutbox(f) && /\buploadPhoto\b|uploadPrecheck|XMLHttpRequest/.test(read(f)),
     );
     expect(users).toEqual([]);
   });
@@ -169,7 +169,7 @@ describe('release path: nothing of the development transport or sign-in outside 
 
   it('finalize (slice 5) and the chain runner are reached only from services/api, src/dev and the guarded submit/ folder: no production screen finalizes', () => {
     const users = productionFiles.filter(
-      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inSubmit(f) && /\bfinalizeSubmission\b|runP0Chain|p0Chain|finalizeAnswer|\/finalize['"`]/.test(read(f)),
+      f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inSubmit(f) && !inOutbox(f) && /\bfinalizeSubmission\b|runP0Chain|p0Chain|finalizeAnswer|\/finalize['"`]/.test(read(f)),
     );
     expect(users).toEqual([]);
   });
@@ -184,15 +184,20 @@ describe('release path: nothing of the development transport or sign-in outside 
     for (const f of files) {
       const text = read(f);
       expect(`${f}: ${/from\s+['"][^'"]*\/dev\//.test(text)}`).toBe(`${f}: false`);
-      expect(`${f}: ${/console\.|AsyncStorage|Keychain|react-native-fs|op-sqlite|getAccessToken|Authorization|apiClient|captureService|fetch\(|XMLHttpRequest|\/dev\/token|127\.0\.0\.1|localhost/.test(text)}`).toBe(`${f}: false`);
+      expect(`${f}: ${/console\.|AsyncStorage|Keychain|react-native-fs|op-sqlite|getAccessToken|Authorization|apiClient|fetch\(|XMLHttpRequest|\/dev\/token|127\.0\.0\.1|localhost/.test(text)}`).toBe(`${f}: false`);
     }
   });
 
   it('only the debug persistence installer registers an outbox store: no production file outside the outbox folder imports the SQL repository or the setter', () => {
-    const users = productionFiles.filter(f => !inOutbox(f) && /sqlOutboxRepository|setOutboxRepository/.test(read(f)));
+    const users = productionFiles.filter(f => !inOutbox(f) && /sqlOutboxRepository|setOutboxRepository|outboxRunner|sqlOperationStore|installOutboxRunner/.test(read(f)));
     expect(users).toEqual([]);
     const installer = read(path.join(SRC, 'dev', 'db', 'installPersistence.ts'));
-    expect(installer).toMatch(/setOutboxRepository\(createSqlOutboxRepository/);
+    expect(installer).toMatch(/setOutboxRepository\(outbox\)/);
+    expect(installer).toMatch(/startDebugOutboxRunner\(outbox\)/);
+    expect(installer).toMatch(/stopDebugOutboxRunner\(\)/);
+    // The runner is built only here, with the real access token handed in as a function (the outbox folder never reads the session itself).
+    expect(read(path.join(SRC, 'dev', 'db', 'installOutboxRunner.ts'))).toMatch(/accessToken: \(\) => getAccessToken\(\)/);
+    expect(read(path.join(OUTBOX_DIR, 'outboxRunner.ts'))).toMatch(/accessToken: \(\) => string \| null;/);
     expect(installer).toMatch(/if \(!__DEV__\)/);
     const importers = productionFiles.filter(f => /installPersistence/.test(read(f)));
     for (const f of importers) expect(read(f)).toMatch(/__DEV__/);

@@ -218,14 +218,14 @@ export function createSqlOutboxRepository(getDatabase: () => LocalDatabase | nul
       read<EntryList>(scope, async db => {
         const result = await db.execute('SELECT * FROM outbox_entry WHERE owner_user = ? ORDER BY created_at, id', [scope.owner]);
         const entries: OutboxEntry[] = [];
-        const outOfScopeIds: string[] = [];
+        const outOfScope: OutboxEntry[] = [];
         for (const row of result.rows) {
           const entry = entryFromRow(row);
           if (!entry) return { status: 'failed' };
           if (inScope(entry, scope)) entries.push(entry);
-          else outOfScopeIds.push(entry.id);
+          else outOfScope.push(entry);
         }
-        return { status: 'ok', value: { entries, outOfScopeIds } };
+        return { status: 'ok', value: { entries, outOfScopeIds: outOfScope.map(e => e.id), outOfScope } };
       }),
 
     getOperations: (scope, entryId) =>

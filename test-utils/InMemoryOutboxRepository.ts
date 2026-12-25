@@ -71,7 +71,8 @@ export function createInMemoryOutboxRepository(): OutboxRepository & { snapshot(
     listEntries: scope =>
       guard(scope, () => {
         const mine = [...entries.values()].filter(e => e.ownerUser === scope.owner).sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
-        return { status: 'ok' as const, value: { entries: mine.filter(e => inScope(e, scope)), outOfScopeIds: mine.filter(e => !inScope(e, scope)).map(e => e.id) } };
+        const outOfScope = mine.filter(e => !inScope(e, scope));
+        return { status: 'ok' as const, value: { entries: mine.filter(e => inScope(e, scope)), outOfScopeIds: outOfScope.map(e => e.id), outOfScope } };
       }),
     getOperations: (scope, entryId) =>
       guard(scope, () => {

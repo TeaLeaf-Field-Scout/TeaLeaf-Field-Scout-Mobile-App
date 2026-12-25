@@ -187,7 +187,17 @@ export function applyResult(operation: OutboxOperation, result: OperationResult,
       if (!nonEmpty(result.idempotencyKey) || result.idempotencyKey === operation.idempotencyKey) {
         return { status: 'invalid_input' };
       }
-      return { status: 'ok', value: { ...operation, idempotencyKey: result.idempotencyKey, bodyJson: null, bodySha256: null, status: 'pending', updatedAt: now } };
+      return {
+        status: 'ok',
+        value: {
+          ...operation,
+          idempotencyKey: result.idempotencyKey,
+          bodyJson: result.keepBody ? operation.bodyJson : null,
+          bodySha256: result.keepBody ? operation.bodySha256 : null,
+          status: 'pending',
+          updatedAt: now,
+        },
+      };
     default:
       return { status: 'invalid_input' };
   }
