@@ -1,5 +1,6 @@
 import type { LocalDatabase } from './LocalDatabase';
 import { MIGRATION_001_DRAFTS_AND_PHOTOS } from './schema/migration001';
+import { MIGRATION_002_OUTBOX } from './schema/migration002';
 
 /**
  * Migration runner: `PRAGMA user_version` plus an ordered list of
@@ -38,7 +39,7 @@ export type MigrationResult =
   | { status: 'invalid_list' };
 
 /** The migrations of the production schema, in order. Each phase adds only its own tables. */
-export const PRODUCTION_MIGRATIONS: readonly Migration[] = [MIGRATION_001_DRAFTS_AND_PHOTOS];
+export const PRODUCTION_MIGRATIONS: readonly Migration[] = [MIGRATION_001_DRAFTS_AND_PHOTOS, MIGRATION_002_OUTBOX];
 
 const ALLOWED = [
   /^create\s+table\s/i,

@@ -16,6 +16,9 @@ beforeEach(() => {
   fakeKeychain.reset();
 });
 
+/** Version 1 alone: these tests are about the DB-2 migration, whatever the production list holds today. */
+const V1_ONLY = [MIGRATION_001_DRAFTS_AND_PHOTOS];
+
 const version = async (db: LocalDatabase) => Number(Object.values((await db.execute('PRAGMA user_version')).rows[0])[0]);
 const names = async (db: LocalDatabase) =>
   (await db.execute("SELECT name FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY name")).rows.map(r => String(r.name));
@@ -51,7 +54,7 @@ describe('migration 1: the upgrade from the DB-1 schema', () => {
     expect(await names(db)).toEqual(DB_ONE_NAMES);
     const identityBefore = JSON.stringify((await db.execute('SELECT * FROM db_identity')).rows);
 
-    expect(await runMigrations(db, PRODUCTION_MIGRATIONS)).toEqual({ status: 'ok', from: 0, to: 1 });
+    expect(await runMigrations(db, V1_ONLY)).toEqual({ status: 'ok', from: 0, to: 1 });
     expect(await version(db)).toBe(1);
     expect(await names(db)).toEqual([...DB_ONE_NAMES, 'capture_draft', 'capture_draft_assignment', 'capture_draft_updated', 'observation_photo', 'observation_photo_draft_position'].sort());
     expect(JSON.stringify((await db.execute('SELECT * FROM db_identity')).rows)).toBe(identityBefore);
@@ -64,7 +67,7 @@ describe('migration 1: the upgrade from the DB-1 schema', () => {
     const result = await dbTwo.unlock(REFS_A);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(await version(result.database)).toBe(1);
+      expect(await version(result.database)).toBe(PRODUCTION_MIGRATIONS.length); // 1 (drafts) + 2 (outbox)
     }
     const after = await kit.registry.list();
     expect(after).toHaveLength(before.length);
@@ -82,7 +85,7 @@ describe('migration 1: the upgrade from the DB-1 schema', () => {
     expect(await version(db)).toBe(0);
     expect(await names(db)).toEqual(DB_ONE_NAMES);
     expect((await db.execute('SELECT count(*) AS n FROM db_identity')).rows).toEqual([{ n: 1 }]);
-    expect(await runMigrations(db, PRODUCTION_MIGRATIONS)).toEqual({ status: 'ok', from: 0, to: 1 });
+    expect(await runMigrations(db, V1_ONLY)).toEqual({ status: 'ok', from: 0, to: 1 });
   });
 
   test('migration 1 has exactly the five statements this test knows (a new statement needs a new test)', () => {
@@ -92,13 +95,13 @@ describe('migration 1: the upgrade from the DB-1 schema', () => {
   test('a database newer than the app is refused and left alone', async () => {
     const { db } = await dbOneWorkspace();
     await runMigrations(db, [MIGRATION_001_DRAFTS_AND_PHOTOS, { version: 2, statements: ['ALTER TABLE capture_draft ADD COLUMN later TEXT'] }]);
-    expect(await runMigrations(db, PRODUCTION_MIGRATIONS)).toEqual({ status: 'newer', found: 2, supported: 1 });
+    expect(await runMigrations(db, V1_ONLY)).toEqual({ status: 'newer', found: 2, supported: 1 });
     expect(await version(db)).toBe(2);
   });
 
   test('a later version keeps draft and photo rows (ALTER ... ADD COLUMN)', async () => {
     const { db } = await dbOneWorkspace();
-    await runMigrations(db, PRODUCTION_MIGRATIONS);
+    await runMigrations(db, V1_ONLY);
     await db.execute(draftSql, draftRow('draft-a'));
     await db.execute(photoSql, photoRow('p1'));
     expect(await runMigrations(db, [MIGRATION_001_DRAFTS_AND_PHOTOS, { version: 2, statements: ['ALTER TABLE capture_draft ADD COLUMN later TEXT'] }])).toEqual({ status: 'ok', from: 1, to: 2 });
@@ -110,7 +113,7 @@ describe('migration 1: the upgrade from the DB-1 schema', () => {
 describe('migration 1: the rules the tables enforce', () => {
   async function ready(): Promise<LocalDatabase> {
     const { db } = await dbOneWorkspace();
-    await runMigrations(db, PRODUCTION_MIGRATIONS);
+    await runMigrations(db, V1_ONLY);
     return db;
   }
   const rejects = async (db: LocalDatabase, sql: string, params: DatabaseValue[]) => {
@@ -212,7 +215,7 @@ describe('a later additive step on the version-1 tables (synthetic version 2, th
 
   test('applies on a version-1 database that holds drafts and photos: rows kept, new columns NULL, constraints still hold', async () => {
     const { db } = await dbOneWorkspace();
-    await runMigrations(db, PRODUCTION_MIGRATIONS);
+    await runMigrations(db, V1_ONLY);
     await db.execute(draftSql, draftRow('draft-a', { assignment: 'ASG-SYN-1' }));
     await db.execute(photoSql, photoRow('p1'));
     expect(await runMigrations(db, list)).toEqual({ status: 'ok', from: 1, to: 2 });
@@ -243,7 +246,7 @@ describe('a later additive step on the version-1 tables (synthetic version 2, th
 
   test('a NOT NULL column without a default passes the validator but fails in SQLite on a table with rows: reported as failed, version 1 and the row intact', async () => {
     const { db } = await dbOneWorkspace();
-    await runMigrations(db, PRODUCTION_MIGRATIONS);
+    await runMigrations(db, V1_ONLY);
     await db.execute(draftSql, draftRow('draft-a')); // with rows present SQLite refuses a NOT NULL column that has no default
     const bad: Migration = { version: 2, statements: ['ALTER TABLE capture_draft ADD COLUMN later TEXT NOT NULL'] };
     expect(migrationStatementProblem(bad.statements[0])).toBeNull(); // the validator checks the shape, not SQLite's own rule

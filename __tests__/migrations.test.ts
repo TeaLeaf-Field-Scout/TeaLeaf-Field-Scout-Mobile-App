@@ -47,8 +47,8 @@ const tables = async (db: LocalDatabase) =>
   (await db.execute("SELECT name FROM sqlite_master WHERE name LIKE 'sample_%' ORDER BY name")).rows.map(r => r.name);
 
 describe('migration runner', () => {
-  test('the production list is valid and holds migration 1 (drafts and photos, DB-2)', () => {
-    expect(PRODUCTION_MIGRATIONS.map(m => m.version)).toEqual([1]);
+  test('the production list is valid and holds migration 1 (drafts and photos, DB-2) and migration 2 (outbox)', () => {
+    expect(PRODUCTION_MIGRATIONS.map(m => m.version)).toEqual([1, 2]);
     expect(() => assertMigrationList(PRODUCTION_MIGRATIONS)).not.toThrow();
     expect(PRODUCTION_MIGRATIONS[0].statements.join(' ')).toMatch(/capture_draft[\s\S]*observation_photo/);
   });
@@ -178,7 +178,7 @@ describe('released migrations are immutable', () => {
   // Every migration that ships in PRODUCTION_MIGRATIONS must be pinned here by its fingerprint.
   // Editing a released migration changes its fingerprint and fails this test; add a NEW version instead.
   // Migration 1 is pinned from DB-2 on. Until DB-2 is accepted it may still change (debug builds only, no real data): then update this pin.
-  const RELEASED_FINGERPRINTS: Record<number, string> = { 1: 'bcc6e90aa3fd3406' };
+  const RELEASED_FINGERPRINTS: Record<number, string> = { 1: 'bcc6e90aa3fd3406', 2: '566a5ab2e259330e' };
 
   test('every production migration is pinned and unchanged', () => {
     expect(PRODUCTION_MIGRATIONS.map(m => [m.version, migrationFingerprint(m)])).toEqual(

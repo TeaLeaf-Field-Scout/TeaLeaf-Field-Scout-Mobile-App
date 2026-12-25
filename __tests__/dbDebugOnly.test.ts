@@ -141,7 +141,7 @@ describe('release builds contain no fake and persist nothing', () => {
     const holders = reach.filter(f => /SYNTHETIC_MIGRATIONS|dev_probe/.test(f.text)).map(f => f.file);
     expect(holders.every(file => file.startsWith('src/dev/db/'))).toBe(true);
     expect(holders.length).toBeGreaterThan(0);
-    expect(PRODUCTION_MIGRATIONS.map(m => m.version)).toEqual([1]); // only the real DB-2 migration
+    expect(PRODUCTION_MIGRATIONS.map(m => m.version)).toEqual([1, 2]); // only the real DB-2 and outbox migrations
     expect(JSON.stringify(PRODUCTION_MIGRATIONS)).not.toMatch(/dev_probe|synthetic/i);
   });
 

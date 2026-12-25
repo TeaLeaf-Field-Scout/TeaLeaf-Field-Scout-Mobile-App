@@ -14,6 +14,7 @@ const NEW = {
   estateId: '0a1b2c3d-1111-4a11-8a11-000000000001',
   divisionId: '0a1b2c3d-2222-4a22-8a22-000000000001',
   userLabel: 'dev-user-1',
+  subject: 'subject-synthetic-1',
 };
 
 describe('session port (in memory)', () => {
@@ -31,7 +32,7 @@ describe('session port (in memory)', () => {
 
   it('holds the public part and gives the token only through getAccessToken', () => {
     setSession(NEW);
-    expect(getSession()).toEqual({ expiresAt: 2_000_000, estateId: NEW.estateId, divisionId: NEW.divisionId, userLabel: 'dev-user-1' });
+    expect(getSession()).toEqual({ expiresAt: 2_000_000, estateId: NEW.estateId, divisionId: NEW.divisionId, userLabel: 'dev-user-1', subject: 'subject-synthetic-1' });
     expect(JSON.stringify(getSession())).not.toContain(TOKEN);
     expect(Object.keys(getSession() as object)).not.toContain('accessToken');
     expect(getAccessToken(1_000_000)).toBe(TOKEN);
@@ -59,6 +60,7 @@ describe('session port (in memory)', () => {
     ['a non-uuid estate', { estateId: 'estate-1' }],
     ['a non-uuid division', { divisionId: '123' }],
     ['no expiry', { expiresAt: NaN }],
+    ['an empty subject', { subject: '  ' }],
   ])('refuses %s and holds nothing (the earlier session is dropped too)', (_name, patch) => {
     setSession(NEW);
     expect(() => setSession({ ...NEW, ...patch })).toThrow(SessionRejected);
