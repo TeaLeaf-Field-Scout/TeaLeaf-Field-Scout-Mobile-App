@@ -68,7 +68,7 @@ export async function unlockDebugWorkspace(): Promise<UnlockOutcome> {
     // The owner-scoped outbox store (slice O1) lives in the same workspace database. Debug builds only; nothing calls it yet.
     const outbox = createSqlOutboxRepository(() => manager.activeDatabase());
     setOutboxRepository(outbox);
-    startDebugOutboxRunner(outbox);
+    startDebugOutboxRunner(outbox, () => manager.activeDatabase());
     // The Drafts screens read the saved drafts from here (debug builds only, while this workspace is open).
     setObservationRepositories({ drafts: createPersistentDraftRepository({ t: (key, options) => (options ? i18n.t(key, options) : i18n.t(key)) as string }) });
     // The read-only orphan dry run needs the photo rows to tell a draft's file from an orphan, so it starts (once per process)

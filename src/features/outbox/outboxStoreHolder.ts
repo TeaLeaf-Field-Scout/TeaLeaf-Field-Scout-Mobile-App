@@ -1,4 +1,5 @@
 import { OUTBOX_REPOSITORY_METHODS } from './outboxTypes';
+import type { OutboxRunner } from './outboxRunner';
 import type { OutboxRepository } from './outboxTypes';
 
 /**
@@ -22,4 +23,11 @@ export const isOutboxAvailable = (): boolean => repository !== unavailableOutbox
 /** Registers the store, or restores the unavailable one with `null`. */
 export function setOutboxRepository(next: OutboxRepository | null): void {
   repository = next ?? unavailableOutboxRepository;
+}
+
+/** The runner of the open workspace (slice O4), registered next to the store by the same installer; null when none runs. */
+let runner: OutboxRunner | null = null;
+export const getOutboxRunner = (): OutboxRunner | null => runner;
+export function setOutboxRunner(next: OutboxRunner | null): void {
+  runner = next;
 }

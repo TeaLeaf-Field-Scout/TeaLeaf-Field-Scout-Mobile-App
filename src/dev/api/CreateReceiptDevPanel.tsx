@@ -1,21 +1,53 @@
 // DEBUG ONLY. Loaded through `require` inside a `__DEV__` check (see CaptureReviewScreen). Not part of the app.
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '../../components/buttons/Button';
 import { AppText } from '../../components/common/AppText';
+import { CollapsibleDetails } from '../../components/disclosure/CollapsibleDetails';
 import { useCaptureState } from '../../features/observations/capture/useCaptureSession';
 import { captureService } from '../../services/api/captureService';
 import { describeFailure, runP0Chain } from '../../services/api/p0Chain';
+import { spacing } from '../../theme';
+import { DevOnly } from '../DevOnly';
+
+/**
+ * The harness section of Review & Submit. It is drawn at the very END of the Review body, labelled "Developer only", collapsed until
+ * the developer opens it, and not drawn at all while the worker preview is on. The results (`lines`) and the busy flag live here, so
+ * collapsing the section does not lose them and does not allow a second run to start while one is running.
+ */
+export function CreateReceiptDevPanel() {
+  const [lines, setLines] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  return (
+    <View testID="dev-harness-section" style={styles.section}>
+      <DevOnly testID="dev-harness-only">
+        <CollapsibleDetails testID="dev-harness-details" label="Harness actions: create, upload, finalize, whole chain">
+          <HarnessActions lines={lines} setLines={setLines} busy={busy} setBusy={setBusy} />
+        </CollapsibleDetails>
+      </DevOnly>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  // Clear space above, so the section never reads as part of the summary or sits tight against the Submit area.
+  section: { marginTop: spacing[24] },
+});
+
+interface HarnessActionsProps {
+  lines: string[];
+  setLines: (lines: string[]) => void;
+  busy: boolean;
+  setBusy: (busy: boolean) => void;
+}
 
 /**
  * DEVELOPMENT HARNESS ACTION (mobile P0 slice 3): creates the pending submission on the Capture development harness from the
  * current capture session (route 1), then reads the receipt (route 5), and shows status, state and ids. Synthetic data only.
  * It never shows the token, a coordinate or a path. Pressing it again re-sends the SAME operation (same key, same body).
  */
-export function CreateReceiptDevPanel() {
+function HarnessActions({ lines, setLines, busy, setBusy }: HarnessActionsProps) {
   const state = useCaptureState();
-  const [lines, setLines] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
   const session = state.kind === 'active' ? state.session : null;
 
   async function run() {

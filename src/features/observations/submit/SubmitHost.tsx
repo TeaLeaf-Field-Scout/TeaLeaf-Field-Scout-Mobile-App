@@ -8,6 +8,7 @@ import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { spacing } from '../../../theme';
 import type { CaptureService } from '../../../services/api/captureService';
 import type { CaptureSession } from '../capture/session';
+import type { OutboxSubmitDeps } from './outboxSubmit';
 import { useSubmitObservation } from './useSubmitObservation';
 import type { SubmitUi } from './submitUi';
 
@@ -27,16 +28,20 @@ export interface SubmitHostProps {
   blockedReasons: string[];
   /** Done after a CONFIRMED success: the caller discards the session (and with it the staged photo). Never called otherwise. */
   onDone: () => void;
+  /** Outbox path: leave to the Capture tab after "Saved on this phone". The observation stays queued; only the in-memory session is dropped. */
+  onLeave?: () => void;
   /** Shortcut to Disease & Symptoms. */
   onEdit: () => void;
   /** Tests inject a service; the app uses the shared one. */
   service?: CaptureService;
+  /** Tests inject the outbox side; the app uses the registered store and runner (or none: the in-memory chain). */
+  outbox?: OutboxSubmitDeps | null;
   children: (ui: SubmitUi) => React.ReactNode;
 }
 
-export function SubmitHost({ session, blockedReasons, onDone, onEdit, service, children }: SubmitHostProps) {
+export function SubmitHost({ session, blockedReasons, onDone, onLeave, onEdit, service, outbox, children }: SubmitHostProps) {
   const { t } = useTranslation();
-  const { state, submit } = useSubmitObservation(session, service);
+  const { state, submit } = useSubmitObservation(session, service, outbox);
   const running = state.kind === 'running';
   const blocked = blockedReasons.length > 0;
 
@@ -60,6 +65,14 @@ export function SubmitHost({ session, blockedReasons, onDone, onEdit, service, c
       </View>
     );
     primaryAction = <Button testID="submit-done" label={t('submit.done')} fullWidth onPress={onDone} />;
+  } else if (state.kind === 'saved') {
+    // Outbox path: the observation is kept on this phone and is sent by itself. The session is left only by this button.
+    body = (
+      <View testID="submit-saved" style={styles.stack}>
+        <InlineMessage tone="offline" title={t('submit.saved.title')} body={t('submit.saved.body')} />
+      </View>
+    );
+    primaryAction = <Button testID="submit-leave" label={t('submit.leave')} fullWidth onPress={onLeave ?? onDone} />;
   } else if (state.kind === 'running') {
     body = (
       <View testID="submit-progress" accessibilityLiveRegion="polite" accessibilityRole="progressbar" style={[styles.stack, styles.progress]}>
@@ -105,7 +118,7 @@ export function SubmitHost({ session, blockedReasons, onDone, onEdit, service, c
     }
   }
 
-  return <>{children({ locked: running, hideBack: state.kind === 'success', primaryAction, body })}</>;
+  return <>{children({ locked: running, hideBack: state.kind === 'success' || state.kind === 'saved', primaryAction, body })}</>;
 }
 
 const styles = StyleSheet.create({

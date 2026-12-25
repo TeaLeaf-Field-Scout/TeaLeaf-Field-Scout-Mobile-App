@@ -7,22 +7,12 @@ import { NavRow } from '../../../components/navigation/NavRow';
 import type { RootStackParamList } from '../../../navigation/types';
 
 /**
- * Debug-only entry to the Design Kit. Loaded with `require` inside the
- * `__DEV__` check so release builds do not contain it.
+ * The ONE debug row of More: it opens the Developer tools list (Design Kit, local database check, review requests check and the
+ * worker-preview switch). Loaded with `require` inside the `__DEV__` check so release builds do not contain it, and it draws nothing
+ * while the worker preview is on.
  */
-const DesignKitEntry = __DEV__
-  ? (require('../../../dev/DesignKitEntry') as typeof import('../../../dev/DesignKitEntry'))
-      .DesignKitEntry
-  : null;
-
-/** Debug-only entry for the local database foundation checks (D-19). Same guard as the Design Kit. */
-const DbDevEntry = __DEV__
-  ? (require('../../../dev/db/DbDevEntry') as typeof import('../../../dev/db/DbDevEntry')).DbDevEntry
-  : null;
-
-/** Debug-only controls for the Review Requests device checks (Batch 8): they drive the labelled fake service. Same guard as the Design Kit. */
-const CorrectionsDevEntry = __DEV__
-  ? (require('../../../dev/corrections/CorrectionsDevEntry') as typeof import('../../../dev/corrections/CorrectionsDevEntry')).CorrectionsDevEntry
+const DevToolsEntry = __DEV__
+  ? (require('../../../dev/DevToolsEntry') as typeof import('../../../dev/DevToolsEntry')).DevToolsEntry
   : null;
 
 /**
@@ -46,9 +36,7 @@ export function MoreScreen() {
       <NavRow testID="more-security" title={t('routes.security')} onPress={() => navigation.navigate('Security')} />
       <NavRow testID="more-help" title={t('routes.helpAbout')} onPress={() => navigation.navigate('HelpAbout')} />
 
-      {DesignKitEntry ? <DesignKitEntry /> : null}
-      {DbDevEntry ? <DbDevEntry /> : null}
-      {CorrectionsDevEntry ? <CorrectionsDevEntry /> : null}
+      {DevToolsEntry ? <DevToolsEntry /> : null}
     </AppScreen>
   );
 }

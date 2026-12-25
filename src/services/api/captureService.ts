@@ -272,6 +272,21 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     return createPendingSubmission({ id: sessionId } as Pick<CaptureSession, 'id' | 'locationEvidence' | 'photos' | 'details'>);
   }
 
+  /**
+   * Builds the create body NOW (slice O4) without sending anything: the photo facts are read and `capturedAt` is fixed at this moment.
+   * The outbox saves the result; it is never rebuilt, so a retry sends the same bytes.
+   */
+  async function prepareCreateBody(
+    session: Pick<CaptureSession, 'locationEvidence' | 'photos' | 'details'>,
+    clientImageId: string,
+  ): Promise<{ ok: true; body: CreateRequestBody; photo: { sizeBytes: number; sha256: string } } | { ok: false; reason: LocalFailure }> {
+    const facts = await photoFacts(session, clientImageId);
+    if (!facts.ok) return { ok: false, reason: facts.reason };
+    const built = buildCreateBody({ session, scope: getScope(), photo: facts.facts, now: now() });
+    if (!built.ok) return { ok: false, reason: built.reason };
+    return { ok: true, body: built.body, photo: { sizeBytes: facts.facts.sizeBytes, sha256: facts.facts.sha256 } };
+  }
+
   /** Reads the receipt (route 5) and refreshes the kept state of that clientId, when one is kept. */
   async function getReceipt(clientId: string): Promise<ReceiptOutcome> {
     const result = await client().request<unknown>({ method: 'GET', path: `${PENDING_PATH}/${clientId}` });
@@ -511,6 +526,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
   return {
     createPendingSubmission,
     createFromSaved,
+    prepareCreateBody,
     getReceipt,
     uploadPhoto,
     finalizeSubmission,

@@ -127,12 +127,20 @@ describe('release builds contain no fake and persist nothing', () => {
       }
     }
     expect(offenders).toEqual([]);
-    expect(guarded).toBeGreaterThanOrEqual(2); // MoreScreen and workspaceRuntime/persistence: the scan is alive
+    // workspaceRuntime/persistence is the one production file that names src/dev/db (the database check itself is reached only
+    // through the Developer tools screen, which lives in src/dev): the scan is alive.
+    expect(guarded).toBeGreaterThanOrEqual(1);
   });
 
   test('the guarded requires sit under a __DEV__ condition (the same pattern as the Design Kit)', () => {
+    // More no longer names the database check: it loads ONE entry (Developer tools) through the guarded require, and that screen
+    // (inside src/dev) is the only file that reaches DbDevEntry.
     const more = reach.find(f => f.file === 'src/features/more/screens/MoreScreen.tsx')?.text ?? '';
-    expect(more).toMatch(/const DbDevEntry = __DEV__\s*\?\s*\(require\('\.\.\/\.\.\/\.\.\/dev\/db\/DbDevEntry'\)/);
+    expect(more).toMatch(/const DevToolsEntry = __DEV__\s*\?\s*\(require\('\.\.\/\.\.\/\.\.\/dev\/DevToolsEntry'\)/);
+    expect(more).not.toMatch(/DbDevEntry/);
+    const tools = reach.find(f => f.file === 'src/dev/DevToolsScreen.tsx')?.text ?? '';
+    expect(tools).toMatch(/from '\.\/db\/DbDevEntry'/);
+    expect(reach.filter(f => /DbDevEntry/.test(f.text) && !f.file.startsWith('src/dev/')).map(f => f.file)).toEqual([]);
     const runtime = reach.find(f => f.file === 'src/services/workspaceRuntime/persistence.ts')?.text ?? '';
     expect(runtime).toMatch(/const debugRuntime = __DEV__ \? \(require\('\.\.\/\.\.\/dev\/db\/debugRuntime'\)/);
   });

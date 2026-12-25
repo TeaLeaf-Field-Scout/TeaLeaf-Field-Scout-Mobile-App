@@ -78,6 +78,14 @@ const DesignKitScreen = __DEV__
   : null;
 
 /**
+ * Debug-only Developer tools list (the former debug rows of More, grouped, plus the worker-preview switch). Same guarded load.
+ */
+const DevToolsScreen = __DEV__
+  ? (require('../dev/DevToolsScreen') as typeof import('../dev/DevToolsScreen'))
+      .DevToolsScreen
+  : null;
+
+/**
  * Development-only authentication simulation (demo sign-in, simulated
  * connection, demo password recovery). Same pattern as the Design Kit: loaded
  * with `require` inside the `__DEV__` check, never imported at the top, so a
@@ -135,6 +143,9 @@ export function RootNavigator() {
             ))}
             {DesignKitScreen ? (
               <Stack.Screen name="DesignKit" component={DesignKitScreen} />
+            ) : null}
+            {DevToolsScreen ? (
+              <Stack.Screen name="DevTools" component={DevToolsScreen} />
             ) : null}
             {/* The camera (Camera module, C4): registered outside FLOW_ROUTES, like the Design Kit. */}
             <Stack.Screen name="Camera" component={CameraRouteScreen} />

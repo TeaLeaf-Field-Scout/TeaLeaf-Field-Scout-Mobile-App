@@ -63,6 +63,12 @@ describe('Design Kit is reachable in debug builds', () => {
     await ReactTestRenderer.act(async () => {
       pressable(renderer, 'tab-more').props.onPress({});
     });
+    // More has ONE developer row (Developer tools); the Design Kit entry is on the screen it opens.
+    expect(renderer.root.findAll((n) => n.props.testID === 'open-design-kit').length).toBe(0);
+    expect(renderer.root.findAll((n) => n.props.testID === 'open-dev-tools').length).toBeGreaterThan(0);
+    await ReactTestRenderer.act(async () => {
+      pressable(renderer, 'open-dev-tools').props.onPress({});
+    });
     expect(renderer.root.findAll((n) => n.props.testID === 'open-design-kit').length).toBeGreaterThan(0);
 
     await ReactTestRenderer.act(async () => {
@@ -83,6 +89,9 @@ describe('Design Kit is reachable in debug builds', () => {
       pressable(renderer, 'tab-more').props.onPress({});
     });
     await ReactTestRenderer.act(async () => {
+      pressable(renderer, 'open-dev-tools').props.onPress({});
+    });
+    await ReactTestRenderer.act(async () => {
       pressable(renderer, 'open-design-kit').props.onPress({});
     });
 
@@ -100,6 +109,9 @@ describe('Design Kit form fields section', () => {
     const renderer = await t.render(<App />);
     await ReactTestRenderer.act(async () => {
       pressable(renderer, 'tab-more').props.onPress({});
+    });
+    await ReactTestRenderer.act(async () => {
+      pressable(renderer, 'open-dev-tools').props.onPress({});
     });
     await ReactTestRenderer.act(async () => {
       pressable(renderer, 'open-design-kit').props.onPress({});
@@ -155,6 +167,9 @@ describe('Design Kit feedback section', () => {
       pressable(renderer, 'tab-more').props.onPress({});
     });
     await ReactTestRenderer.act(async () => {
+      pressable(renderer, 'open-dev-tools').props.onPress({});
+    });
+    await ReactTestRenderer.act(async () => {
       pressable(renderer, 'open-design-kit').props.onPress({});
     });
     return renderer;
@@ -201,6 +216,9 @@ describe('Design Kit selection section', () => {
     const renderer = await t.render(<App />);
     await ReactTestRenderer.act(async () => {
       pressable(renderer, 'tab-more').props.onPress({});
+    });
+    await ReactTestRenderer.act(async () => {
+      pressable(renderer, 'open-dev-tools').props.onPress({});
     });
     await ReactTestRenderer.act(async () => {
       pressable(renderer, 'open-design-kit').props.onPress({});
@@ -398,7 +416,10 @@ describe('Design Kit stays out of production code', () => {
       'MoreScreen.tsx',
       // Dashboard D6: the Profile screen loads it to know whether the Home data is the labelled sample.
       'ProfileScreen.tsx',
+      // U1: the two recovery screens load the debug-only "Developer only" wrapper the same way (release gets null).
+      'ResetSuccessScreen.tsx',
       'RootNavigator.tsx',
+      'VerifyCodeScreen.tsx',
       // Mobile P0 slice 1: the API base URL config loads the debug-only address the same way (release gets null).
       'apiConfig.ts',
       // DB-1: the persistence switch loads the debug workspace wiring the same way (release gets no manager).
@@ -427,6 +448,10 @@ describe('Design Kit stays out of production code', () => {
       'DbDevEntry.tsx',
       'DesignKitEntry.tsx',
       'DesignKitScreen.tsx',
+      // U1: the "Developer only" wrapper, the Developer tools list and its More row, all debug-only.
+      'DevOnly.tsx',
+      'DevToolsEntry.tsx',
+      'DevToolsScreen.tsx',
       'FeedbackSection.tsx',
       'FormFieldsSection.tsx',
       'Section.tsx',
@@ -451,6 +476,8 @@ describe('Design Kit stays out of production code', () => {
       'installOutboxRunner.ts',
       // DB-2 step 6: the debug-only installer that turns local draft persistence on (loaded from index.js under __DEV__).
       'installPersistence.ts',
+      // U1: the debug-only, in-memory worker-preview switch.
+      'workerPreview.ts',
     ]);
     // The sections are only reached through the Design Kit screen itself.
     for (const name of ['ButtonsSection', 'FeedbackSection', 'FormFieldsSection', 'SelectionSection', 'Section']) {

@@ -1222,6 +1222,11 @@
     "retry": "Try again",
     "submitting": "Submitting…",
     "done": "Done",
+    "leave": "Leave",
+    "saved": {
+      "title": "Saved on this phone",
+      "body": "It will send when you are connected and signed in."
+    },
     "edit": "Edit details",
     "reviewBody": "Submitting sends this observation and its photo to the server. Your entries stay on this device until you press Done after a confirmed submit.",
     "ready": {
@@ -1265,7 +1270,11 @@
       "stale": "This observation changed on the server. Start a new observation.",
       "tryAgain": "No connection, or the server is busy. Try again.",
       "unavailable": "Submitting is not available in this build.",
-      "verify": "We could not confirm the result. Try again to check it."
+      "verify": "We could not confirm the result. Try again to check it.",
+      "outboxFull": "This phone already holds 10 observations waiting to send. Wait until some have sent, then try again.",
+      "outboxFailed": "The observation could not be saved on this phone. Nothing was sent. Try again.",
+      "draftNotSaved": "The observation could not be saved on this phone yet. Nothing was sent. Try again.",
+      "storageFull": "This phone is out of space, so the observation could not be saved. Free some space, then try again."
     }
   }
 }

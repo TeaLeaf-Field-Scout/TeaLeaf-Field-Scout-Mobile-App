@@ -106,6 +106,11 @@ describe('the fake can never reach a release bundle', () => {
     const port = nodeFs.readFileSync(nodePath.join(src, 'features', 'corrections', 'correctionsPort.ts'), 'utf8');
     expect(port).toMatch(/if \(__DEV__\) \{\s*const \{ getFakeCorrections \} = require\('\.\/mock\/fakeCorrections'\)/);
     const more = nodeFs.readFileSync(nodePath.join(src, 'features', 'more', 'screens', 'MoreScreen.tsx'), 'utf8');
-    expect(more).toMatch(/const CorrectionsDevEntry = __DEV__\s*\?\s*\(require\('\.\.\/\.\.\/\.\.\/dev\/corrections\/CorrectionsDevEntry'\)/);
+    // U1: More no longer names the review requests check. It loads the ONE Developer tools row behind __DEV__, and that screen
+    // (inside src/dev) is the only file that reaches CorrectionsDevEntry.
+    expect(more).toMatch(/const DevToolsEntry = __DEV__\s*\?\s*\(require\('\.\.\/\.\.\/\.\.\/dev\/DevToolsEntry'\)/);
+    expect(more).not.toMatch(/CorrectionsDevEntry/);
+    const tools = nodeFs.readFileSync(nodePath.join(src, 'dev', 'DevToolsScreen.tsx'), 'utf8');
+    expect(tools).toMatch(/from '\.\/corrections\/CorrectionsDevEntry'/);
   });
 });

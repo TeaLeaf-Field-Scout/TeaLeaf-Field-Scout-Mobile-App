@@ -5,6 +5,11 @@ import { InlineMessage } from '../../../components/feedback/InlineMessage';
 import { AppBar } from '../../../components/navigation/AppBar';
 import { AuthLayout } from '../components/AuthLayout';
 
+/** Debug-only "Developer only" wrapper (label, and nothing drawn in the worker preview). Loaded through a guarded `require`; `null` in release. */
+const DevOnly = __DEV__
+  ? (require('../../../dev/DevOnly') as typeof import('../../../dev/DevOnly')).DevOnly
+  : null;
+
 export interface ResetSuccessScreenProps {
   onBackToSignIn: () => void;
   onBack: () => void;
@@ -47,13 +52,15 @@ export function ResetSuccessScreen({
         title={t('auth.success.bannerTitle')}
         body={t('auth.success.bannerBody')}
       />
-      {/* Only a debug build has the demonstration adapter this describes. */}
-      {__DEV__ ? (
-        <InlineMessage
-          testID={`${testID}-demo-notice`}
-          tone="info"
-          title={t('auth.success.demoNotice')}
-        />
+      {/* Only a debug build has the demonstration adapter this describes. Labelled "Developer only"; hidden in the worker preview. */}
+      {__DEV__ && DevOnly ? (
+        <DevOnly testID={`${testID}-dev-only`}>
+          <InlineMessage
+            testID={`${testID}-demo-notice`}
+            tone="info"
+            title={t('auth.success.demoNotice')}
+          />
+        </DevOnly>
       ) : null}
     </AuthLayout>
   );

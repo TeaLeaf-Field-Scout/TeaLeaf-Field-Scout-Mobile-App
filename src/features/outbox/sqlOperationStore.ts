@@ -47,6 +47,8 @@ export interface SqlOperationStoreDeps {
   uuid: () => string;
   /** The `file://` uri of a photo (by id), or null when it cannot be found. The photo store itself arrives with slice O4. */
   resolvePhotoUri: (photoId: string) => string | null;
+  /** Called with the entries just read (load and refresh), so an asynchronous lookup (the photo files, slice O4) can fill what `resolvePhotoUri` answers. */
+  preload?: (entries: readonly OutboxEntry[]) => Promise<void>;
 }
 
 export type LoadResult = { status: 'ok'; entries: number; outOfScopeIds: readonly string[] } | { status: 'unavailable' | 'failed' };
@@ -125,6 +127,7 @@ export function createSqlOperationStore(deps: SqlOperationStoreDeps): SqlOperati
       if (!slot) return { status: 'failed' };
       next.set(entry.id, slot);
     }
+    await deps.preload?.([...next.values()].map(slot => slot.entry)).catch(() => undefined);
     slots = next;
     return { status: 'ok', entries: next.size, outOfScopeIds: list.value.outOfScopeIds };
   }
@@ -138,6 +141,7 @@ export function createSqlOperationStore(deps: SqlOperationStoreDeps): SqlOperati
       slots.delete(entryId);
       return false;
     }
+    await deps.preload?.([slot.entry]).catch(() => undefined);
     slots.set(entryId, slot);
     return true;
   }
