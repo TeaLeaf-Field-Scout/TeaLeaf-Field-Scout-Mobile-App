@@ -2,6 +2,8 @@
  * @format
  */
 
+import { MIGRATION_002_OUTBOX } from '../src/services/storage/schema/migration002';
+
 // This is a module (not a global script), so the local typings below stay local.
 export {};
 
@@ -145,7 +147,7 @@ describe('release path: nothing of the development transport or sign-in outside 
   });
 
   it('the create service files never log and never touch storage', () => {
-    for (const name of ['captureService.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts', 'finalizeAnswer.ts', 'p0Chain.ts']) {
+    for (const name of ['captureService.ts', 'operationStore.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts', 'finalizeAnswer.ts', 'p0Chain.ts']) {
       const text = read(path.join(SRC, 'services', 'api', name));
       expect(text).not.toMatch(/console\.|AsyncStorage|Keychain|op-sqlite|getAccessToken/);
     }
@@ -170,6 +172,42 @@ describe('release path: nothing of the development transport or sign-in outside 
       f => !f.includes(`${path.sep}services${path.sep}api${path.sep}`) && !inSubmit(f) && /\bfinalizeSubmission\b|runP0Chain|p0Chain|finalizeAnswer|\/finalize['"`]/.test(read(f)),
     );
     expect(users).toEqual([]);
+  });
+
+  // Outbox (slices O1-O2): the store is registered only by the debug persistence installer, which is itself reached only under __DEV__.
+  const OUTBOX_DIR = path.join(SRC, 'features', 'outbox');
+  const inOutbox = (f: string) => f.startsWith(OUTBOX_DIR + path.sep);
+
+  it('the outbox files exist, import nothing from src/dev, and never log, call the network or touch a token or another storage', () => {
+    const files = productionFiles.filter(inOutbox);
+    expect(files.length).toBeGreaterThanOrEqual(5);
+    for (const f of files) {
+      const text = read(f);
+      expect(`${f}: ${/from\s+['"][^'"]*\/dev\//.test(text)}`).toBe(`${f}: false`);
+      expect(`${f}: ${/console\.|AsyncStorage|Keychain|react-native-fs|op-sqlite|getAccessToken|Authorization|apiClient|captureService|fetch\(|XMLHttpRequest|\/dev\/token|127\.0\.0\.1|localhost/.test(text)}`).toBe(`${f}: false`);
+    }
+  });
+
+  it('only the debug persistence installer registers an outbox store: no production file outside the outbox folder imports the SQL repository or the setter', () => {
+    const users = productionFiles.filter(f => !inOutbox(f) && /sqlOutboxRepository|setOutboxRepository/.test(read(f)));
+    expect(users).toEqual([]);
+    const installer = read(path.join(SRC, 'dev', 'db', 'installPersistence.ts'));
+    expect(installer).toMatch(/setOutboxRepository\(createSqlOutboxRepository/);
+    expect(installer).toMatch(/if \(!__DEV__\)/);
+    const importers = productionFiles.filter(f => /installPersistence/.test(read(f)));
+    for (const f of importers) expect(read(f)).toMatch(/__DEV__/);
+  });
+
+  it('nothing in production calls the outbox yet (slice O1 and O2 add the store and the seam, not a caller)', () => {
+    const users = productionFiles.filter(f => !inOutbox(f) && /features\/outbox\/|from\s+['"]\.\/outbox|from\s+['"]\.\.\/outbox/.test(read(f)));
+    expect(users).toEqual([]);
+  });
+
+  it('the outbox store holder is unavailable by default and the production migrations are additive tables only', () => {
+    const holder = read(path.join(OUTBOX_DIR, 'outboxStoreHolder.ts'));
+    expect(holder).toMatch(/let repository: OutboxRepository = unavailableOutboxRepository;/);
+    expect(MIGRATION_002_OUTBOX.statements).toHaveLength(4);
+    for (const statement of MIGRATION_002_OUTBOX.statements) expect(statement.trim()).toMatch(/^CREATE (TABLE|INDEX)\s/);
   });
 
   it('the dev panel is the only caller of the chain runner', () => {

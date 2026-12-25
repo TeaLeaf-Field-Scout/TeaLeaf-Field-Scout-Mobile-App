@@ -54,6 +54,7 @@ describe('development harness sign-in', () => {
       estateId: ANSWER.estateId,
       divisionId: ANSWER.divisionId,
       userLabel: 'dev-user-1',
+      subject: 'dev-user-1',
     });
     expect(getAccessToken()).toBe(TOKEN);
     const [url, init] = fetchMock.mock.calls[0];
@@ -90,6 +91,7 @@ describe('development harness sign-in', () => {
     ['an estate that is not a uuid', { ...ANSWER, estateId: 'estate-1' }],
     ['a missing division', { ...ANSWER, divisionId: undefined }],
     ['an expiry that is not a date', { ...ANSWER, expiresAt: 'soon' }],
+    ['no subject (the outbox owner)', { ...ANSWER, subject: undefined }],
   ])('an answer with %s is "unavailable" and holds no session', async (_name, answer) => {
     const result = await adapter(jest.fn().mockResolvedValue(reply(200, answer))).signIn({ workerId: 'dev-user-1', password: 'p' });
     expect(result).toEqual({ kind: 'unavailable' });

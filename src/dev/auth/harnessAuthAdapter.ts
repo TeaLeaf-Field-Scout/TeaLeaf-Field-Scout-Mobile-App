@@ -57,6 +57,8 @@ export function createHarnessAuthAdapter(client: ApiClient = apiClient, fallback
         estateId: answer.estateId as string,
         divisionId: answer.divisionId as string,
         userLabel: typeof answer.subject === 'string' ? answer.subject : request.workerId,
+        // The token subject is the outbox owner. A missing subject is refused (the session is not held), never replaced by the label.
+        subject: answer.subject as string,
       });
     } catch {
       return { kind: 'unavailable' };

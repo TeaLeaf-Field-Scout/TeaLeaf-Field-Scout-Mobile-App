@@ -38,6 +38,8 @@ import { parseReceipt } from './receipt';
 import type { Receipt } from './receipt';
 import { parseFinalizeAnswer } from './finalizeAnswer';
 import type { FinalizedState } from './finalizeAnswer';
+import { createInMemoryOperationStore } from './operationStore';
+import type { FinalizeOperation, OperationStep, OperationStore, StepResult } from './operationStore';
 import { precheckUpload } from './uploadPrecheck';
 import type { PrecheckFailure } from './uploadPrecheck';
 
@@ -130,6 +132,8 @@ export interface CaptureServiceDeps {
   uuid?: () => string;
   /** Waits between upload attempts (tests pass a fake). */
   sleep?: (ms: number) => Promise<void>;
+  /** Where the operations and their answers are kept between steps. The default is in memory (the O2 seam; O3 adds a persistent one). */
+  store?: OperationStore;
 }
 
 const BAD_RESPONSE: ApiFailure = { class: 'generic', code: 'bad_response' };
@@ -150,12 +154,13 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
   const uuid = deps.uuid ?? randomUuid;
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
 
-  const operations = new Map<string, PendingOperation>();
-  const created = new Map<string, CreatedState>();
-  const uploadKeys = new Map<string, string>();
-  const uploaded = new Map<string, UploadedState>();
-  const finalizeOps = new Map<string, { key: string; body: { generation: number; manifestVersion: number; submissionVersion: number } }>();
-  const finalized = new Map<string, FinalizedState>();
+  const store: OperationStore = deps.store ?? createInMemoryOperationStore();
+
+  /** The write-ahead and result hooks of the store (no-ops in memory). */
+  const before = (step: OperationStep, clientId: string, idempotencyKey: string, body: unknown, bodySha256: string | null) =>
+    store.beforeSend(step, { clientId, idempotencyKey, bodyJson: body === null || body === undefined ? null : JSON.stringify(body), bodySha256 });
+  const after = (step: OperationStep, clientId: string, result: StepResult) => store.afterResponse(step, clientId, result);
+  const resultOf = (failure: ApiFailure): StepResult => (failure.class === 'definite' ? 'rotate' : 'retry');
 
   async function photoFacts(
     session: Pick<CaptureSession, 'photos'>,
@@ -187,10 +192,10 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
   async function createPendingSubmission(
     session: Pick<CaptureSession, 'id' | 'locationEvidence' | 'photos' | 'details'>,
   ): Promise<CreateOutcome> {
-    let operation = operations.get(session.id);
+    let operation = store.getOperation(session.id);
     if (!operation) {
       operation = { sessionId: session.id, clientId: uuid(), clientImageId: uuid(), idempotencyKey: uuid(), body: null, photo: null };
-      operations.set(session.id, operation);
+      store.setOperation(operation);
     }
     if (operation.body === null) {
       const facts = await photoFacts(session, operation.clientImageId);
@@ -201,6 +206,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       operation.photo = { uri: session.photos.items[0].uri, sizeBytes: facts.facts.sizeBytes, sha256: facts.facts.sha256 };
     }
     const sent = operation;
+    store.setOperation(sent); // the body and photo facts were just fixed on it: a persistent store saves them here
+    await before('create', sent.clientId, sent.idempotencyKey, sent.body, sent.photo?.sha256 ?? null);
     const result = await client().request<unknown>({
       method: 'PUT',
       path: `${PENDING_PATH}/${sent.clientId}`,
@@ -208,6 +215,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       idempotencyKey: sent.idempotencyKey,
     });
     if (!result.ok) {
+      await after('create', sent.clientId, resultOf(result.failure));
       if (result.failure.class === 'definite') {
         // A definite client error: the next attempt is a new request (fresh key, rebuilt body), same clientId.
         sent.idempotencyKey = uuid();
@@ -218,6 +226,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     }
     const receipt = parseReceipt(result.data);
     if (!receipt || (result.status !== 201 && result.status !== 200)) {
+      await after('create', sent.clientId, 'retry');
       return { ok: false, kind: 'api', failure: { ...BAD_RESPONSE, status: result.status }, operation: sent };
     }
     const state: CreatedState = {
@@ -230,7 +239,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       state: receipt.state,
       images: receipt.images,
     };
-    created.set(receipt.clientId, state);
+    store.setCreated(state);
+    await after('create', sent.clientId, 'done');
     return { ok: true, status: result.status, receipt, created: state, operation: sent };
   }
 
@@ -240,9 +250,9 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     if (!result.ok) return { ok: false, failure: result.failure };
     const receipt = parseReceipt(result.data);
     if (!receipt) return { ok: false, failure: { ...BAD_RESPONSE, status: result.status } };
-    const kept = created.get(clientId);
+    const kept = store.getCreated(clientId);
     if (kept) {
-      created.set(clientId, {
+      store.setCreated({
         ...kept,
         generation: receipt.generation,
         manifestVersion: receipt.manifestVersion,
@@ -252,9 +262,9 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
         images: receipt.images,
       });
     }
-    const up = uploaded.get(clientId);
+    const up = store.getUploaded(clientId);
     if (up) {
-      uploaded.set(clientId, {
+      store.setUploaded({
         ...up,
         generation: receipt.generation,
         manifestVersion: receipt.manifestVersion,
@@ -272,8 +282,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
    * session of the app (the state is in memory only).
    */
   async function uploadPhoto(session: Pick<CaptureSession, 'id'>): Promise<UploadOutcome> {
-    const operation = operations.get(session.id);
-    const kept = operation ? created.get(operation.clientId) : undefined;
+    const operation = store.getOperation(session.id);
+    const kept = operation ? store.getCreated(operation.clientId) : undefined;
     if (!operation || !operation.photo || !kept) return { ok: false, kind: 'local', reason: 'noCreate' };
     const photo = operation.photo;
     const loaded = loadFs();
@@ -282,26 +292,29 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     if (!pre.ok) return { ok: false, kind: 'local', reason: pre.reason };
 
     const keyName = `${kept.clientId}|${kept.clientImageId}|${kept.generation}|${kept.manifestVersion}`;
-    if (!uploadKeys.has(keyName)) uploadKeys.set(keyName, uuid());
+    if (store.getUploadKey(keyName) === undefined) store.setUploadKey(keyName, uuid());
     const path = `${PENDING_PATH}/${kept.clientId}/images/${kept.clientImageId}`;
 
     let attempts = 0;
     for (;;) {
       attempts += 1;
+      await before('upload', kept.clientId, store.getUploadKey(keyName) as string, null, photo.sha256);
       const result = await client().request<unknown>({
         method: 'PUT',
         path,
         file: { uri: photo.uri, contentType: PHOTO_CONTENT_TYPE },
-        idempotencyKey: uploadKeys.get(keyName) as string,
+        idempotencyKey: store.getUploadKey(keyName) as string,
         headers: { 'X-Generation': String(kept.generation), 'X-Manifest-Version': String(kept.manifestVersion) },
         timeoutMs: UPLOAD_TIMEOUT_MS,
       });
       if (result.ok) {
+        await after('upload', kept.clientId, 'done');
         return finishUpload(kept, photo, result.status, result.data, attempts);
       }
       const failure = result.failure;
+      await after('upload', kept.clientId, resultOf(failure));
       if (failure.class === 'definite') {
-        uploadKeys.set(keyName, uuid()); // the failed key stays reserved on the server: the next explicit call is a new request
+        store.setUploadKey(keyName, uuid()); // the failed key stays reserved on the server: the next explicit call is a new request
         return { ok: false, kind: 'api', failure, attempts };
       }
       if (failure.class === 'stateConflict') {
@@ -355,7 +368,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       images: r.images,
       readyToFinalize: r.images.length > 0 && r.images.every(i => i.status === 'validated'),
     };
-    uploaded.set(r.clientId, state);
+    store.setUploaded(state);
     return { ok: true, status, receipt: r, uploaded: state, attempts };
   }
 
@@ -384,12 +397,12 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
    * 2xx or a finalized receipt.
    */
   async function finalizeSubmission(session: Pick<CaptureSession, 'id'>): Promise<FinalizeOutcome> {
-    const operation = operations.get(session.id);
-    if (!operation || !created.has(operation.clientId)) return { ok: false, kind: 'local', reason: 'noCreate' };
+    const operation = store.getOperation(session.id);
+    if (!operation || store.getCreated(operation.clientId) === undefined) return { ok: false, kind: 'local', reason: 'noCreate' };
     const clientId = operation.clientId;
-    let fop = finalizeOps.get(clientId);
+    let fop: FinalizeOperation | undefined = store.getFinalizeOperation(clientId);
     if (!fop) {
-      const up = uploaded.get(clientId);
+      const up = store.getUploaded(clientId);
       const ready =
         up !== undefined &&
         up.readyToFinalize &&
@@ -397,7 +410,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
         up.images.some(i => i.clientImageId === up.clientImageId && i.status === 'validated');
       if (!up || !ready) return { ok: false, kind: 'local', reason: 'notReady' };
       fop = { key: uuid(), body: { generation: up.generation, manifestVersion: up.manifestVersion, submissionVersion: up.submissionVersion } };
-      finalizeOps.set(clientId, fop);
+      store.setFinalizeOperation(clientId, fop);
     }
     const sent = fop;
     let attempts = 0;
@@ -405,6 +418,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     let lastReceiptFailure: ApiFailure | undefined;
     for (;;) {
       attempts += 1;
+      await before('finalize', clientId, sent.key, sent.body, null);
       const result = await client().request<unknown>({
         method: 'POST',
         path: `${PENDING_PATH}/${clientId}/finalize`,
@@ -412,10 +426,14 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
         idempotencyKey: sent.key,
         timeoutMs: FINALIZE_TIMEOUT_MS,
       });
-      if (result.ok) return finishFinalize(clientId, operation.clientImageId, result.status, result.data, attempts);
+      if (result.ok) {
+        await after('finalize', clientId, 'done');
+        return finishFinalize(clientId, operation.clientImageId, result.status, result.data, attempts);
+      }
       const failure = result.failure;
+      await after('finalize', clientId, resultOf(failure));
       if (failure.class === 'definite') {
-        finalizeOps.delete(clientId); // the failed key stays reserved on the server: the next explicit call is a new request
+        store.deleteFinalizeOperation(clientId); // the failed key stays reserved on the server: the next explicit call is a new request
         return { ok: false, kind: 'api', failure, attempts };
       }
       if (failure.class === 'auth' || failure.class === 'notSent') return { ok: false, kind: 'api', failure, attempts };
@@ -425,7 +443,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
           lastReceipt = read.receipt;
           const done = fromReceipt(clientId, read.receipt);
           if (done) {
-            finalized.set(clientId, done);
+            store.setFinalized(done);
             return { ok: true, status: null, finalized: done, receiptCheck: 'confirmed', attempts };
           }
         } else {
@@ -471,7 +489,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       if (!same) return { ok: false, kind: 'local', reason: 'receipt_inconsistent' };
       receiptCheck = 'confirmed';
     }
-    finalized.set(clientId, state);
+    store.setFinalized(state);
     return { ok: true, status, finalized: state, receiptCheck, attempts };
   }
 
@@ -480,37 +498,30 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     getReceipt,
     uploadPhoto,
     finalizeSubmission,
-    getFinalizedState: (clientId: string): FinalizedState | undefined => finalized.get(clientId),
+    getFinalizedState: (clientId: string): FinalizedState | undefined => store.getFinalized(clientId),
     /** The finalized result of this capture session, when it has one in memory (the Submit screen shows it again on return). */
     finalizedFor: (sessionId: string): FinalizedState | undefined => {
-      const op = operations.get(sessionId);
-      return op ? finalized.get(op.clientId) : undefined;
+      const op = store.getOperation(sessionId);
+      return op ? store.getFinalized(op.clientId) : undefined;
     },
     /** What this session of the app already has in memory (the dev chain runner skips what is done). */
     progress: (sessionId: string): { created: boolean; uploaded: boolean; finalized: boolean } => {
-      const op = operations.get(sessionId);
+      const op = store.getOperation(sessionId);
       return {
-        created: op !== undefined && created.has(op.clientId),
-        uploaded: op !== undefined && uploaded.get(op.clientId)?.readyToFinalize === true,
-        finalized: op !== undefined && finalized.has(op.clientId),
+        created: op !== undefined && store.getCreated(op.clientId) !== undefined,
+        uploaded: op !== undefined && store.getUploaded(op.clientId)?.readyToFinalize === true,
+        finalized: op !== undefined && store.getFinalized(op.clientId) !== undefined,
       };
     },
-    getUploadedState: (clientId: string): UploadedState | undefined => uploaded.get(clientId),
+    getUploadedState: (clientId: string): UploadedState | undefined => store.getUploaded(clientId),
     /** True once a create has succeeded for this session (the dev panel enables Upload on it). */
     hasCreated: (sessionId: string): boolean => {
-      const op = operations.get(sessionId);
-      return op !== undefined && created.has(op.clientId);
+      const op = store.getOperation(sessionId);
+      return op !== undefined && store.getCreated(op.clientId) !== undefined;
     },
-    getCreatedState: (clientId: string): CreatedState | undefined => created.get(clientId),
+    getCreatedState: (clientId: string): CreatedState | undefined => store.getCreated(clientId),
     /** Forgets every operation and kept state (tests, sign-out). */
-    reset: () => {
-      operations.clear();
-      created.clear();
-      uploadKeys.clear();
-      uploaded.clear();
-      finalizeOps.clear();
-      finalized.clear();
-    },
+    reset: () => store.clear(),
   };
 }
 

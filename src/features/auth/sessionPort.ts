@@ -15,6 +15,11 @@ export interface SessionInfo {
   divisionId: string;
   /** What the app may show (a user label). Never a credential. */
   userLabel: string;
+  /**
+   * The stable identifier of the signed-in user (the token subject). It is the owner of that user's outbox entries. It is an
+   * identifier, not a credential, and unlike `userLabel` it must never be changed for display.
+   */
+  subject: string;
 }
 
 export interface NewSession extends SessionInfo {
@@ -47,7 +52,9 @@ export function setSession(next: NewSession): void {
     UUID.test(next.estateId) &&
     typeof next.divisionId === 'string' &&
     UUID.test(next.divisionId) &&
-    typeof next.userLabel === 'string';
+    typeof next.userLabel === 'string' &&
+    typeof next.subject === 'string' &&
+    next.subject.trim().length > 0;
   if (!valid) {
     clearSession();
     throw new SessionRejected();
@@ -58,6 +65,7 @@ export function setSession(next: NewSession): void {
     estateId: next.estateId,
     divisionId: next.divisionId,
     userLabel: next.userLabel,
+    subject: next.subject,
   });
   announce();
 }

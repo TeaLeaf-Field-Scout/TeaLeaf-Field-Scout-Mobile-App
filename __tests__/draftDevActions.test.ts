@@ -74,9 +74,9 @@ afterEach(() => {
 });
 
 describe('debug device hooks for drafts and photos (DB-2 step 10)', () => {
-  test('counts: an empty workspace has no drafts, and the schema is at version 1', async () => {
+  test('counts: an empty workspace has no drafts, and the schema is at version 2', async () => {
     await signedInWorld();
-    expect(await dev.counts()).toEqual(['drafts=0', 'photoRows=0', 'photoRowsMissing=0', 'user_version=1']);
+    expect(await dev.counts()).toEqual(['drafts=0', 'photoRows=0', 'photoRowsMissing=0', 'user_version=2']);
   });
 
   test('createDraft: the note is saved and the autosave says "saved" only after the commit', async () => {
@@ -101,7 +101,7 @@ describe('debug device hooks for drafts and photos (DB-2 step 10)', () => {
     expect(lines.join('|')).toMatch(/quick_check=ok ok=true/);
     expect(lines).toContain('integrity_check=ok');
     expect(lines).toContain('foreign_key_check rows=0');
-    expect(lines).toContain('user_version=1');
+    expect(lines).toContain('user_version=2');
   });
 
   test('locked: every database hook says so instead of throwing', async () => {
