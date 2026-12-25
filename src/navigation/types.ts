@@ -89,6 +89,8 @@ export type RootStackParamList = {
 
   /** Debug builds only. Not registered in release builds. */
   DesignKit: undefined;
+  /** Debug builds only: the developer tools list (Design Kit, database check, review requests check, worker preview). Not registered in release builds. */
+  DevTools: undefined;
 };
 
 /**

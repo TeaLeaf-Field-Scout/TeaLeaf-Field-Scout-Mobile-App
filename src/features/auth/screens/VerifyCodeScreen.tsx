@@ -8,6 +8,11 @@ import { TextField } from '../../../components/forms/TextField';
 import { AppBar } from '../../../components/navigation/AppBar';
 import { AuthLayout } from '../components/AuthLayout';
 
+/** Debug-only "Developer only" wrapper (label, and nothing drawn in the worker preview). Loaded through a guarded `require`; `null` in release. */
+const DevOnly = __DEV__
+  ? (require('../../../dev/DevOnly') as typeof import('../../../dev/DevOnly')).DevOnly
+  : null;
+
 /**
  * The presentation states of the verification step (Figma 353:12335 default,
  * 12345 not accepted, 12355 paused, 12365 resend wait, 12375 service
@@ -178,13 +183,15 @@ export function VerifyCodeScreen({
         returnKeyType="done"
         onSubmitEditing={verify}
       />
-      {/* Only a debug build has the demonstration adapter this describes. */}
-      {__DEV__ ? (
-        <InlineMessage
-          testID={`${testID}-demo-notice`}
-          tone="info"
-          title={t('auth.verify.demoNotice')}
-        />
+      {/* Only a debug build has the demonstration adapter this describes. Labelled "Developer only"; hidden in the worker preview. */}
+      {__DEV__ && DevOnly ? (
+        <DevOnly testID={`${testID}-dev-only`}>
+          <InlineMessage
+            testID={`${testID}-demo-notice`}
+            tone="info"
+            title={t('auth.verify.demoNotice')}
+          />
+        </DevOnly>
       ) : null}
     </AuthLayout>
   );

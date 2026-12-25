@@ -51,6 +51,7 @@ export const CHOKE_CALLERS: Record<string, string> = {
   'src/services/camera/cameraCaptureHandler.ts': 'removes the staged file of a replacement photo whose delivery failed',
   'src/services/camera/capturePipeline.ts': 'removes the staged file of a capture that was cancelled after staging',
   'src/features/observations/capture/draftAutosave.ts': 'releases the files of removed photos through releaseRemovedFiles, only AFTER the row change committed (DB-2 step 6)',
+  'src/features/outbox/outboxPhotos.ts': 'release: after an outbox entry is done (a confirmed finalized receipt) its photo ROW is deleted first, and only after that commit the file is released through releaseRemovedFiles (outbox O4)',
   'src/features/observations/capture/discardSavedDraft.ts': 'the explicit, confirmed Discard draft: the draft row goes first (one transaction), and only after that commit are its files released through releaseRemovedFiles (DB-2 step 9)',
 };
 

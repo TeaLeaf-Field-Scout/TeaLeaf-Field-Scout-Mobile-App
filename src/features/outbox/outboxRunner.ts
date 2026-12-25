@@ -53,6 +53,8 @@ export interface OutboxRunnerDeps {
   now: () => number;
   /** A number in [0, 1). */
   random: () => number;
+  /** Runs once an entry is `done` (a confirmed finalized receipt): the photo file and its row are removed (slice O4). 'failed' means try again next pass. */
+  afterDone?: (entry: OutboxEntry) => Promise<'released' | 'nothing' | 'failed'>;
   setTimer?: (callback: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
 }
@@ -112,6 +114,22 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     lastHttpStatus: status ?? (failure as ApiFailure).status ?? null,
   });
 
+  /** Entries whose finished-work (the photo release, slice O4) already ran in this process. */
+  const released = new Set<string>();
+
+  /** A `done` entry gives up its photo (confirmed finalized receipt only). Safe to repeat; a crash between `done` and this is caught by the next pass. */
+  async function finished(scope: OwnerScope, entryId: string): Promise<void> {
+    if (!deps.afterDone || released.has(entryId)) return;
+    const entry = await reload(scope, entryId);
+    if (!entry || entry.state !== 'done') return;
+    try {
+      const outcome = await deps.afterDone(entry);
+      if (outcome !== 'failed') released.add(entryId);
+    } catch {
+      // The entry stays done; the next pass tries again.
+    }
+  }
+
   async function sync(entryId: string): Promise<void> {
     await store.flush().catch(() => undefined);
     await store.refresh(entryId);
@@ -159,10 +177,17 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
   }
 
   async function settleOps(scope: OwnerScope, entryId: string, results: Partial<Record<OutboxStep, 'done' | 'retry'>>): Promise<void> {
+    await store.refresh(entryId); // statuses as they are on disk (an answer may just have been recorded)
     for (const operation of store.operationsOf(entryId)) {
       const result = results[operation.step];
-      if (result && operation.status === 'sending') {
+      if (!result) continue;
+      if (operation.status === 'sending') {
         await repo.recordResult(scope, entryId, operation.step, { kind: result }, deps.now());
+      } else if (result === 'done' && operation.status === 'pending') {
+        // The receipt proves the server holds this step although the answer to it was a conflict (so it was recorded as "not done").
+        // The only way from pending to done is a send record, so one is written (it counts as one attempt) and closed at once.
+        const begun = await repo.beginSend(scope, entryId, operation.step, null, deps.now());
+        if (begun.status === 'ok') await repo.recordResult(scope, entryId, operation.step, { kind: 'done' }, deps.now());
       }
     }
   }
@@ -210,7 +235,10 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
         now: deps.now(),
       });
       const moved = await moveTo(scope, entry.id, 'finalized');
-      if (moved) await repo.markDone(scope, entry.id, deps.now());
+      if (moved) {
+        await repo.markDone(scope, entry.id, deps.now());
+        await finished(scope, entry.id);
+      }
       await sync(entry.id);
       return 'stop';
     }
@@ -298,6 +326,7 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
       if (moved.status !== 'ok') return 'stop';
       if (plan.done === 'finalized') {
         await repo.markDone(scope, entry.id, deps.now());
+        await finished(scope, entry.id);
         await sync(entry.id);
         return 'stop';
       }
@@ -350,6 +379,7 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
       if (!entry || TERMINAL_OR_WAITING.includes(entry.state)) return;
       if (entry.state === 'finalized') {
         await repo.markDone(scope, id, deps.now());
+        await finished(scope, id);
         return;
       }
       if (entry.attemptsTotal >= OUTBOX_MAX_ATTEMPTS) {
@@ -400,7 +430,10 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     const list = await repo.listEntries(scope);
     if (list.status !== 'ok') return;
     for (const entry of list.value.outOfScope) await pauseScope(entry);
-    for (const entry of list.value.entries) await processEntry(entry.id, false);
+    for (const entry of list.value.entries) {
+      if (entry.state === 'done') await finished(scope, entry.id);
+      else await processEntry(entry.id, false);
+    }
     const after = await repo.listEntries(scope);
     if (after.status === 'ok') {
       const times = after.value.entries

@@ -49,6 +49,10 @@ export class FakeCaptureServer {
   lostAnswer: { route: Route; remaining: number } | null = null;
   /** Answers returned INSTEAD of processing (the request is counted but changes nothing). */
   scripted: Array<{ route: Route; result: Result }> = [];
+  /** Answers returned AFTER the server processed the request normally (for example a 409 that raced the real work). */
+  lateScripted: Array<{ route: Route; result: Result }> = [];
+  /** A receipt state the server reports whatever it holds (for example `expired` or `quarantined`). */
+  forceState: 'expired' | 'quarantined' | null = null;
   /** Called with the route before the server looks at the request (a kill point). */
   onRequest: ((route: Route) => void) | null = null;
   private subs = new Map<string, Sub>();
@@ -61,7 +65,7 @@ export class FakeCaptureServer {
   private receipt(sub: Sub) {
     return {
       clientId: sub.clientId,
-      state: sub.finalized ? 'finalized' : 'evidence_pending',
+      state: this.forceState ?? (sub.finalized ? 'finalized' : 'evidence_pending'),
       generation: 1,
       submissionVersion: 1,
       manifestVersion: 1,
@@ -88,6 +92,8 @@ export class FakeCaptureServer {
     const scripted = this.scripted.findIndex(s => s.route === route);
     if (scripted >= 0) return this.scripted.splice(scripted, 1)[0].result;
     const result = this.process(route, req);
+    const late = this.lateScripted.findIndex(s => s.route === route);
+    if (late >= 0) return this.lateScripted.splice(late, 1)[0].result; // processed by the server, but the client is told something else
     if (this.lostAnswer && this.lostAnswer.route === route && this.lostAnswer.remaining > 0) {
       this.lostAnswer.remaining -= 1;
       return networkError;
@@ -186,6 +192,8 @@ export interface ProcessOptions {
   token?: string | null;
   scope?: OwnerScope;
   random?: () => number;
+  /** Slice O4: what runs once an entry is done (the photo release). */
+  afterDone?: Parameters<typeof createOutboxRunner>[0]['afterDone'];
 }
 
 export interface World {
@@ -242,6 +250,7 @@ export function startProcess(options: ProcessOptions): World {
     accessToken: () => token,
     now: () => clock.t,
     random: options.random ?? (() => 0.5),
+    ...(options.afterDone ? { afterDone: options.afterDone } : {}),
     setTimer: (_callback, ms) => {
       timers.push({ ms });
       return timers.length;

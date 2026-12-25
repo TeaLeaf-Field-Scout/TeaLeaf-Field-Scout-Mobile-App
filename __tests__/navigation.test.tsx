@@ -926,11 +926,15 @@ describe('Milestone 1 scope', () => {
     expect(read('src', 'navigation', 'RootNavigator.tsx')).toMatch(/__DEV__\s*\n?\s*\?\s*\(require\(/);
   });
 
-  test('the Design Kit opens from More in a debug build and Back returns', async () => {
+  test('the Design Kit opens from More through the one Developer tools row in a debug build, and Back returns step by step', async () => {
     const r = await render();
     await press(r, 'tab-more');
+    await press(r, 'open-dev-tools');
+    expect(route()).toBe('DevTools');
     await press(r, 'open-design-kit');
     expect(route()).toBe('DesignKit');
+    await goBack();
+    expect(route()).toBe('DevTools');
     await goBack();
     onTabs();
   });

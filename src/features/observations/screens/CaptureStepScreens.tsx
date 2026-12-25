@@ -375,6 +375,8 @@ export function CaptureReviewScreen() {
         blockedReasons={blockedReasons}
         // Done: only after a CONFIRMED finalized receipt (the host offers it nowhere else). Discarding the session also removes its staged photo.
         onDone={discardNow}
+        // Leave after "Saved on this phone" (outbox path): the in-memory session goes, the queued observation and its photo stay.
+        onLeave={discardNow}
         onEdit={() => {
           dispatchCapture({ type: 'goToStep', step: 'details', now: Date.now() });
           navigation.popTo('CaptureDetails', { showErrors: true });

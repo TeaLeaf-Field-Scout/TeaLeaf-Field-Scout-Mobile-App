@@ -146,6 +146,43 @@ describe('release path: nothing of the development transport or sign-in outside 
     expect(productionFiles.filter(f => /DEVELOPMENT HARNESS|DEV: create|DEV: upload|DEV: finalize|DEV: run whole/.test(read(f)))).toEqual([]);
   });
 
+  // U1 (developer-control isolation): every new dev file is reached only through a guarded require, and none of its strings exist outside src/dev.
+  it('U1: the Developer tools list, its More row, the "Developer only" wrapper and the worker-preview switch are each loaded only through a guarded __DEV__ require', () => {
+    const guarded = (file: string[], name: string, importPath: string) => {
+      const text = read(path.join(SRC, ...file));
+      expect(text).toMatch(new RegExp(`const ${name} = __DEV__\\s*\\?\\s*\\(require\\('${importPath}'\\)[\\s\\S]*?:\\s*null;`));
+    };
+    guarded(['features', 'more', 'screens', 'MoreScreen.tsx'], 'DevToolsEntry', '\\.\\./\\.\\./\\.\\./dev/DevToolsEntry');
+    guarded(['navigation', 'RootNavigator.tsx'], 'DevToolsScreen', '\\.\\./dev/DevToolsScreen');
+    guarded(['features', 'auth', 'screens', 'VerifyCodeScreen.tsx'], 'DevOnly', '\\.\\./\\.\\./\\.\\./dev/DevOnly');
+    guarded(['features', 'auth', 'screens', 'ResetSuccessScreen.tsx'], 'DevOnly', '\\.\\./\\.\\./\\.\\./dev/DevOnly');
+    // Only those files (and nothing else) name the new dev modules; workerPreview is reached only from inside src/dev.
+    const names = (pattern: RegExp) => productionFiles.filter(f => pattern.test(read(f))).map(f => f.slice(SRC.length + 1).split(path.sep).join('/')).sort();
+    expect(names(/DevToolsEntry/)).toEqual(['features/more/screens/MoreScreen.tsx']);
+    expect(names(/DevToolsScreen/)).toEqual(['navigation/RootNavigator.tsx']);
+    expect(names(/dev\/DevOnly|\bDevOnly\b/)).toEqual(['features/auth/screens/ResetSuccessScreen.tsx', 'features/auth/screens/VerifyCodeScreen.tsx']);
+    expect(names(/workerPreview|WorkerPreview/)).toEqual([]);
+  });
+
+  it('U1: no production file outside src/dev carries a developer-control string (labels, worker-preview text, harness section text)', () => {
+    const strings =
+      /Developer only|Developer tools \(debug\)|Worker preview|worker preview|Turn worker preview|Harness actions|dev-harness-|dev-tools-|open-dev-tools|open-design-kit|open-db-dev|open-corrections-dev|DEVELOPMENT ONLY|dev-panel-pill/;
+    expect(productionFiles.filter(f => strings.test(read(f)))).toEqual([]);
+  });
+
+  it('U1: the harness section is the LAST thing in the Review body: it follows "All entries" and nothing but the discard dialog comes after it', () => {
+    const screen = read(path.join(SRC, 'features', 'observations', 'screens', 'CaptureStepScreens.tsx'));
+    const all = screen.indexOf('capture-review-all');
+    const panel = screen.indexOf('<CreateReceiptDevPanel />');
+    const dialog = screen.indexOf('<DiscardObservationDialog', panel);
+    expect(all).toBeGreaterThan(0);
+    expect(panel).toBeGreaterThan(all);
+    expect(dialog).toBeGreaterThan(panel);
+    // The footer (Submit) is built from `primaryAction`, never from the panel: the panel is not part of it.
+    expect(screen).not.toMatch(/primaryAction=\{[^}]*CreateReceiptDevPanel/);
+    expect(screen).not.toMatch(/extraFooter=\{[^}]*CreateReceiptDevPanel/);
+  });
+
   it('the create service files never log and never touch storage', () => {
     for (const name of ['captureService.ts', 'operationStore.ts', 'pendingSubmissionRequest.ts', 'provisionalCatalogueMapping.ts', 'receipt.ts', 'uploadPrecheck.ts', 'finalizeAnswer.ts', 'p0Chain.ts']) {
       const text = read(path.join(SRC, 'services', 'api', name));
@@ -193,7 +230,7 @@ describe('release path: nothing of the development transport or sign-in outside 
     expect(users).toEqual([]);
     const installer = read(path.join(SRC, 'dev', 'db', 'installPersistence.ts'));
     expect(installer).toMatch(/setOutboxRepository\(outbox\)/);
-    expect(installer).toMatch(/startDebugOutboxRunner\(outbox\)/);
+    expect(installer).toMatch(/startDebugOutboxRunner\(outbox, /);
     expect(installer).toMatch(/stopDebugOutboxRunner\(\)/);
     // The runner is built only here, with the real access token handed in as a function (the outbox folder never reads the session itself).
     expect(read(path.join(SRC, 'dev', 'db', 'installOutboxRunner.ts'))).toMatch(/accessToken: \(\) => getAccessToken\(\)/);
@@ -203,9 +240,12 @@ describe('release path: nothing of the development transport or sign-in outside 
     for (const f of importers) expect(read(f)).toMatch(/__DEV__/);
   });
 
-  it('nothing in production calls the outbox yet (slice O1 and O2 add the store and the seam, not a caller)', () => {
+  it('the only production callers of the outbox are the guarded Submit files (slice O4); the Submit UI itself is loaded only through a __DEV__ require', () => {
     const users = productionFiles.filter(f => !inOutbox(f) && /features\/outbox\/|from\s+['"]\.\/outbox|from\s+['"]\.\.\/outbox/.test(read(f)));
-    expect(users).toEqual([]);
+    expect(users.map(f => f.split(/[\\/]/).pop()).sort()).toEqual(['SubmitHost.tsx', 'useSubmitObservation.ts']);
+    expect(users.every(inSubmit)).toBe(true);
+    // The Review screen reaches SubmitHost only through the guarded require (checked in full above); it never names the outbox.
+    expect(read(path.join(SRC, 'features', 'observations', 'screens', 'CaptureStepScreens.tsx'))).not.toMatch(/outbox/i);
   });
 
   it('the outbox store holder is unavailable by default and the production migrations are additive tables only', () => {

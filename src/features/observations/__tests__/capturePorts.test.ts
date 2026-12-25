@@ -245,6 +245,8 @@ describe('production safety', () => {
       'taskPhotos.ts',
       // The Map tab's Follow my location asks the same LocationPort for live updates (optional watchLocation); it adds no GPS logic.
       'useFollowMyLocation.ts',
+      // Outbox O4: the Submit hook reads the draft autosave (flush before the hand-off, "handed off" after); loaded only with the guarded Submit controller.
+      'useSubmitObservation.ts',
     ]);
   });
 

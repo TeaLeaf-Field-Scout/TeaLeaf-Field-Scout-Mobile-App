@@ -428,6 +428,25 @@ describe('restored sessions and Task flows', () => {
     expect(after.status === 'found' && after.draft.photos.map(p => p.fileState)).toEqual(['present', 'missing']);
   });
 
+  test('handedOff (outbox hand-off): the draft is never saved or discarded again, even by a pending change or the session ending', async () => {
+    const h = harness();
+    startSession(h.capture);
+    h.addPhoto(1);
+    await h.settle();
+    const state = h.capture.getState();
+    const id = state.kind === 'active' ? state.session.id : '';
+    h.calls.length = 0;
+    h.setNotes('typed just before the hand-off'); // a debounced save is now pending
+    h.autosave.handedOff(id);
+    h.runTimer();
+    h.setNotes('typed after the hand-off');
+    h.runTimer();
+    h.capture.dispatch({ type: 'discard', now: tick() });
+    await h.settle();
+    expect(h.calls).toEqual([]); // no ghost save, no discard of rows that now belong to the outbox
+    expect(h.autosave.status()).toEqual({ kind: 'none' });
+  });
+
   test('Task photos and the Task flow never reach the draft store', async () => {
     const h = harness();
     startSession(h.capture); // an observation exists but is blank

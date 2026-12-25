@@ -20,6 +20,7 @@ import {
 } from './demoAuthAdapter';
 import type { DemoSignInOutcome } from './demoAuthAdapter';
 import { getDemoConnectivity, resetDemoConnectivity, setDemoConnectivity } from './demoConnectivity';
+import { useWorkerPreview } from '../workerPreview';
 import {
   DEMO_RECOVERY_DEFAULTS,
   getDemoRecoveryOutcomes,
@@ -103,7 +104,13 @@ const VERIFY_STATE_OPTIONS: readonly { value: VerifyCodeState; label: string }[]
 export const PILL_BOTTOM_CLEARANCE = 136;
 export const PILL_SIDE_MARGIN = 16;
 
+/** The DEV pill and its panel. Draws nothing at all while the worker preview is on (see `workerPreview.ts`). */
 export function AuthDebugPanel() {
+  const preview = useWorkerPreview();
+  return preview ? null : <AuthDebugPanelContent />;
+}
+
+function AuthDebugPanelContent() {
   const insets = useSafeAreaInsets();
   const connectivity = useConnectivity();
   const [open, setOpen] = useState(false);

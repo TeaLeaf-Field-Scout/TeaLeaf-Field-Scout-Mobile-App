@@ -60,6 +60,11 @@ export interface DraftAutosave {
   subscribeStatus(listener: () => void): () => void;
   /** A restored session: remember what is already saved so it is not written again unchanged, and which photos are missing. */
   adopt(session: CaptureSession, missingPhotoIds: readonly string[]): void;
+  /**
+   * The draft was handed to the outbox (slice O4): its row and photo ownership moved in one transaction. From now on this autosave
+   * never saves or discards that id again, so the draft cannot come back as an empty ghost.
+   */
+  handedOff(id: string): void;
 }
 
 const photoIds = (session: CaptureSession) => session.photos.items.map(item => item.id).join(',');
@@ -72,6 +77,8 @@ export function createDraftAutosave(deps: AutosaveDeps): DraftAutosave {
   /** The content of the latest save handed to the store per draft (committed or still in flight), so the same content is never asked twice. */
   const asked = new Map<string, string>();
   const missing = new Set<string>();
+  /** Drafts handed to the outbox: never saved or discarded again by this autosave. */
+  const gone = new Set<string>();
   const listeners = new Set<() => void>();
   let state: SaveStatus = { kind: 'off' };
   let previous: CaptureState = deps.getState();
@@ -111,7 +118,7 @@ export function createDraftAutosave(deps: AutosaveDeps): DraftAutosave {
   /** Hands one save to the database queue RIGHT NOW (so order is the order of asking). */
   function saveNow(session: CaptureSession): void {
     clearTimer();
-    if (isBlankSession(session)) {
+    if (isBlankSession(session) || gone.has(session.id)) {
       return;
     }
     const draft = build(session);
@@ -156,7 +163,7 @@ export function createDraftAutosave(deps: AutosaveDeps): DraftAutosave {
     savedKeys.delete(id);
     asked.delete(id);
     missing.clear();
-    if (!attempted.has(id)) {
+    if (gone.has(id) || !attempted.has(id)) {
       setStatus({ kind: 'none' }); // nothing of this session was ever saved: there is nothing to remove
       return;
     }
@@ -261,6 +268,14 @@ export function createDraftAutosave(deps: AutosaveDeps): DraftAutosave {
       return () => {
         listeners.delete(listener);
       };
+    },
+    handedOff(id) {
+      clearTimer();
+      gone.add(id);
+      savedKeys.delete(id);
+      asked.delete(id);
+      attempted.delete(id);
+      setStatus({ kind: 'none' });
     },
     adopt(session, missingPhotoIds) {
       missing.clear();
