@@ -15,6 +15,7 @@ import { SqlDraftStores } from '../../services/drafts/SqlDraftStores';
 import { setWorkspaceSession, unlockWorkspaceSession } from '../../services/workspaceRuntime/workspaceSession';
 import type { UnlockOutcome } from '../../services/workspaceRuntime/workspaceSession';
 import { DEBUG_REFS, getDebugRuntime } from './debugRuntime';
+import { startDebugOutboxRunner, stopDebugOutboxRunner } from './installOutboxRunner';
 
 export type InstallResult = 'ready' | 'unavailable';
 
@@ -65,7 +66,9 @@ export async function unlockDebugWorkspace(): Promise<UnlockOutcome> {
     const stores = new SqlDraftStores(() => manager.activeDatabase());
     setDraftStores({ drafts: stores.draftStore, photos: stores.photoStore });
     // The owner-scoped outbox store (slice O1) lives in the same workspace database. Debug builds only; nothing calls it yet.
-    setOutboxRepository(createSqlOutboxRepository(() => manager.activeDatabase()));
+    const outbox = createSqlOutboxRepository(() => manager.activeDatabase());
+    setOutboxRepository(outbox);
+    startDebugOutboxRunner(outbox);
     // The Drafts screens read the saved drafts from here (debug builds only, while this workspace is open).
     setObservationRepositories({ drafts: createPersistentDraftRepository({ t: (key, options) => (options ? i18n.t(key, options) : i18n.t(key)) as string }) });
     // The read-only orphan dry run needs the photo rows to tell a draft's file from an orphan, so it starts (once per process)
@@ -83,6 +86,7 @@ export async function unlockDebugWorkspace(): Promise<UnlockOutcome> {
  */
 export async function lockDebugWorkspace(): Promise<void> {
   setDraftStores(null);
+  stopDebugOutboxRunner();
   setOutboxRepository(null);
   setPhotoWorkspace(null);
   setObservationRepositories({ drafts: unavailableObservationRepositories.drafts });

@@ -447,6 +447,8 @@ describe('Design Kit stays out of production code', () => {
       'installAuthDemo.ts',
       // Dashboard D3: the development-only Home sample installer (loaded only by HomeScreen, behind __DEV__).
       'installHomeSample.ts',
+      // Outbox O3: the debug-only runner wiring (foreground trigger), loaded only by installPersistence.ts.
+      'installOutboxRunner.ts',
       // DB-2 step 6: the debug-only installer that turns local draft persistence on (loaded from index.js under __DEV__).
       'installPersistence.ts',
     ]);

@@ -113,7 +113,7 @@ export interface CreatedState {
   images: Receipt['images'];
 }
 
-export type LocalFailure = BuildFailure | 'hash_unavailable' | 'photo_unreadable';
+export type LocalFailure = BuildFailure | 'hash_unavailable' | 'photo_unreadable' | 'noCreate';
 
 export type CreateOutcome =
   | { ok: true; status: number; receipt: Receipt; created: CreatedState; operation: PendingOperation }
@@ -137,6 +137,24 @@ export interface CaptureServiceDeps {
 }
 
 const BAD_RESPONSE: ApiFailure = { class: 'generic', code: 'bad_response' };
+
+/**
+ * A finalized receipt with every id present is the source of truth for "finalized". Module level (slice O3) so the outbox runner
+ * reuses the SAME lost-answer rule as `finalizeSubmission`.
+ */
+export function fromReceipt(clientId: string, receipt: Receipt): FinalizedState | null {
+  if (receipt.state !== 'finalized' || receipt.observationId === null || receipt.revisionId === null || receipt.images.length === 0) return null;
+  const images: FinalizedState['images'] = [];
+  for (const image of receipt.images) {
+    if (image.imageId === null) return null;
+    images.push({ clientImageId: image.clientImageId, imageId: image.imageId });
+  }
+  return { clientId, state: 'finalized', observationId: receipt.observationId, revisionId: receipt.revisionId, revisionNumber: null, submittedAt: null, images, source: 'receipt' };
+}
+
+/** Failures after which the answer may have been lost: the finalize may have committed. Module level since slice O3. */
+export const isAmbiguous = (f: ApiFailure) =>
+  f.code === 'network_error' || f.code === 'timeout' || f.code === 'request_in_progress' || (f.status !== undefined && f.status >= 500);
 
 /** `file:///data/x.jpg` becomes `/data/x.jpg`. */
 const toPath = (uri: string) => (uri.startsWith('file://') ? uri.slice('file://'.length) : uri);
@@ -242,6 +260,16 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     store.setCreated(state);
     await after('create', sent.clientId, 'done');
     return { ok: true, status: result.status, receipt, created: state, operation: sent };
+  }
+
+  /**
+   * Sends the create of an operation whose body and photo facts the store already holds (the outbox, slice O3): nothing is built from
+   * a capture session, the saved key and the saved body are sent as they are. `noCreate` when the store holds no such body.
+   */
+  async function createFromSaved(sessionId: string): Promise<CreateOutcome> {
+    const operation = store.getOperation(sessionId);
+    if (!operation || operation.body === null || operation.photo === null) return { ok: false, kind: 'local', reason: 'noCreate' };
+    return createPendingSubmission({ id: sessionId } as Pick<CaptureSession, 'id' | 'locationEvidence' | 'photos' | 'details'>);
   }
 
   /** Reads the receipt (route 5) and refreshes the kept state of that clientId, when one is kept. */
@@ -372,21 +400,6 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
     return { ok: true, status, receipt: r, uploaded: state, attempts };
   }
 
-  /** A finalized receipt with every id present is the source of truth for "finalized". */
-  function fromReceipt(clientId: string, receipt: Receipt): FinalizedState | null {
-    if (receipt.state !== 'finalized' || receipt.observationId === null || receipt.revisionId === null || receipt.images.length === 0) return null;
-    const images: FinalizedState['images'] = [];
-    for (const image of receipt.images) {
-      if (image.imageId === null) return null;
-      images.push({ clientImageId: image.clientImageId, imageId: image.imageId });
-    }
-    return { clientId, state: 'finalized', observationId: receipt.observationId, revisionId: receipt.revisionId, revisionNumber: null, submittedAt: null, images, source: 'receipt' };
-  }
-
-  /** Failures after which the answer may have been lost: the finalize may have committed. */
-  const isAmbiguous = (f: ApiFailure) =>
-    f.code === 'network_error' || f.code === 'timeout' || f.code === 'request_in_progress' || (f.status !== undefined && f.status >= 500);
-
   /**
    * Finalizes the submission (route 4) from the state kept after a verified upload, then confirms with the receipt (route 5).
    * Refuses to send (`notReady`, no network call) unless the kept state says: evidence_pending and every image validated.
@@ -411,6 +424,8 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
       if (!up || !ready) return { ok: false, kind: 'local', reason: 'notReady' };
       fop = { key: uuid(), body: { generation: up.generation, manifestVersion: up.manifestVersion, submissionVersion: up.submissionVersion } };
       store.setFinalizeOperation(clientId, fop);
+      // A persistent store may adopt the key it already holds for this step: read back what it keeps (the same object in memory).
+      fop = store.getFinalizeOperation(clientId) ?? fop;
     }
     const sent = fop;
     let attempts = 0;
@@ -495,6 +510,7 @@ export function createCaptureService(deps: CaptureServiceDeps = {}) {
 
   return {
     createPendingSubmission,
+    createFromSaved,
     getReceipt,
     uploadPhoto,
     finalizeSubmission,

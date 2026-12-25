@@ -298,7 +298,7 @@ describe.each(IMPLEMENTATIONS)('outbox repository contract: %s', (_name, make) =
     expect(await repo.beginSend(SCOPE_A_OTHER_DIVISION, a.id, 'create', null, 5)).toEqual({ status: 'scope_mismatch' });
     expect(await repo.discard(SCOPE_A_OTHER_DIVISION, a.id, { confirmed: true })).toEqual({ status: 'scope_mismatch' });
     const list = await repo.listEntries(SCOPE_A_OTHER_DIVISION);
-    expect(list).toEqual({ status: 'ok', value: { entries: [], outOfScopeIds: [a.id] } });
+    expect(list).toEqual({ status: 'ok', value: { entries: [], outOfScopeIds: [a.id], outOfScope: [a] } });
     // It still counts as unsent work of this owner, so a scope change cannot hide it from the cap or the sign-out dialog.
     expect(await repo.countUnsent(SCOPE_A_OTHER_DIVISION)).toEqual({ status: 'ok', value: { inScope: 0, outOfScope: 1 } });
     // Nothing was changed by the refused calls.
