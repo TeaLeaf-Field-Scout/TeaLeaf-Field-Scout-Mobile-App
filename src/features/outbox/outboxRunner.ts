@@ -55,6 +55,10 @@ export interface OutboxRunnerDeps {
   random: () => number;
   /** Runs once an entry is `done` (a confirmed finalized receipt): the photo file and its row are removed (slice O4). 'failed' means try again next pass. */
   afterDone?: (entry: OutboxEntry) => Promise<'released' | 'nothing' | 'failed'>;
+  /** O5: tells the app why the session was lost (one word, never a token or a claim). Called when entries are paused for sign-in. */
+  reportLoss?: (reason: 'expired' | 'rejected' | 'revoked') => void;
+  /** O5: the loss is over (a usable session of the same owner and scope is back and paused entries were resumed). */
+  clearLoss?: () => void;
   setTimer?: (callback: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
 }
@@ -81,6 +85,28 @@ const IN_FLIGHT: readonly OutboxState[] = ['creating', 'uploading', 'finalizing'
 const TERMINAL_OR_WAITING: readonly OutboxState[] = ['done', 'paused_signin', 'paused_revoked', 'paused_scope', 'needs_attention', 'conflict'];
 
 type Next = 'continue' | 'stop';
+
+/**
+ * O5: what a failed answer means for the session. Decided from the failure CLASS and CODE only (never a message, never a token).
+ * - `signin`: no usable token here (`notSent` / `no_session`, reason `expired`) or the server rejected it (`auth` with the sign-in action,
+ *   reason `rejected`): the entry pauses as `paused_signin`.
+ * - `revoked`: `auth.device_revoked`: the entry pauses as `paused_revoked`.
+ * - `forbidden`: the other `auth` refusals (not allowed): the entry needs attention with the code kept, no backoff, no retry loop.
+ * - `null`: not an auth matter (including `auth.unavailable`, which is `retryable` and keeps the backoff).
+ */
+export type AuthLoss =
+  | { kind: 'signin'; reason: 'expired' | 'rejected' }
+  | { kind: 'revoked'; reason: 'revoked' }
+  | { kind: 'forbidden' };
+
+export function authLossOf(failure: { class: string; code: string; action?: string }): AuthLoss | null {
+  if (failure.class === 'notSent' && failure.code === 'no_session') return { kind: 'signin', reason: 'expired' };
+  if (failure.class !== 'auth') return null;
+  if (failure.code === 'auth.device_revoked') return { kind: 'revoked', reason: 'revoked' };
+  if (failure.action === 'notAllowed') return { kind: 'forbidden' };
+  if (failure.action === 'signInAgain') return { kind: 'signin', reason: 'rejected' };
+  return null;
+}
 
 export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
   const { repo, store, service } = deps;
@@ -148,6 +174,82 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     await sync(entry.id);
   }
 
+  /** O5: set when a pass has met a lost session; the rest of that pass sends nothing and pauses what is left. */
+  let lossInPass: 'signin' | 'revoked' | null = null;
+  /** O5: a sign-in happened (`trigger('session')`): the next pass with a usable token resumes this owner's paused entries. */
+  let resumeRequested = false;
+
+  /**
+   * O5: the entry waits for a sign-in (or, for a revoked device, for the device to be allowed again). It goes straight from where it
+   * is to `paused_signin` / `paused_revoked` and remembers its rest state; nothing is deleted or reset, the saved keys and bodies stay.
+   * `giveBack` is true only when a send was begun for this answer: `beginSend` counted it, and a lost session is not the entry's fault,
+   * so the count goes back by one. The `expectedFrom` check keeps this single-flight.
+   */
+  async function pauseForLoss(
+    scope: OwnerScope,
+    entry: OutboxEntry,
+    loss: AuthLoss & { kind: 'signin' | 'revoked' },
+    failure: { class: string; code: string; status?: number },
+    giveBack: boolean,
+  ): Promise<void> {
+    const fresh = (await reload(scope, entry.id)) ?? entry;
+    const rest = REST[fresh.state];
+    lossInPass = loss.kind;
+    if (!rest) return;
+    const patch: EntryPatch = {
+      ...failurePatch(failure),
+      nextAttemptAt: null,
+      ...(giveBack ? { attemptsTotal: Math.max(0, fresh.attemptsTotal - 1) } : {}),
+    };
+    const moved = await repo.updateEntry(scope, fresh.id, {
+      to: loss.kind === 'revoked' ? 'paused_revoked' : 'paused_signin',
+      resumeTo: rest,
+      expectedFrom: fresh.state,
+      patch,
+      now: deps.now(),
+    });
+    await sync(fresh.id);
+    if (moved.status === 'ok') deps.reportLoss?.(loss.reason);
+  }
+
+  /** O5: acts on an auth answer. True when it was one (the caller stops); false when it is not an auth matter. */
+  async function handleAuth(scope: OwnerScope, entry: OutboxEntry, failure: ApiFailure, giveBack: boolean): Promise<boolean> {
+    const loss = authLossOf(failure);
+    if (!loss) return false;
+    if (loss.kind === 'forbidden') {
+      // Not allowed: no retry loop and no backoff. The code stays in `lastFailureCode`; the attempt is NOT given back.
+      const current = (await reload(scope, entry.id)) ?? entry;
+      await toNeedsAttention(scope, current, failurePatch(failure));
+      return true;
+    }
+    await pauseForLoss(scope, entry, loss, failure, giveBack);
+    return true;
+  }
+
+  /** O5: a pass that has met a lost session pauses the remaining entries without sending (no count, no failure of their own). */
+  async function pauseWithoutSending(scope: OwnerScope, entry: OutboxEntry, kind: 'signin' | 'revoked'): Promise<void> {
+    if (inFlight.has(entry.id)) return;
+    const fresh = await reload(scope, entry.id);
+    const rest = fresh ? REST[fresh.state] : undefined;
+    if (!fresh || !rest) return;
+    await repo.updateEntry(scope, fresh.id, {
+      to: kind === 'revoked' ? 'paused_revoked' : 'paused_signin',
+      resumeTo: rest,
+      expectedFrom: fresh.state,
+      patch: { nextAttemptAt: null },
+      now: deps.now(),
+    });
+  }
+
+  /** O5: after a sign-in, this owner's entries in this scope that waited for it go back to the state they paused from. */
+  async function resumePaused(scope: OwnerScope, entries: readonly OutboxEntry[]): Promise<void> {
+    for (const entry of entries) {
+      if ((entry.state !== 'paused_signin' && entry.state !== 'paused_revoked') || entry.pauseReason === null) continue;
+      await repo.updateEntry(scope, entry.id, { to: entry.pauseReason, expectedFrom: entry.state, patch: { nextAttemptAt: null }, now: deps.now() });
+    }
+    deps.clearLoss?.();
+  }
+
   async function pauseScope(entry: OutboxEntry): Promise<void> {
     const rest = REST[entry.state];
     if (!rest) return;
@@ -198,6 +300,8 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     await store.flush().catch(() => undefined);
     if (!read.ok) {
       const failure = read.failure;
+      // O5: a receipt read counted no attempt, so nothing is given back.
+      if (await handleAuth(scope, entry, failure, false)) return 'stop';
       if (failure.code === 'not_found') {
         if (op(entry.id, 'create')?.status !== 'done') {
           // Nothing reached the server: the saved create (same key, same body) is sent again.
@@ -339,12 +443,16 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     }
     if (outcome.kind === 'receipt') {
       // Accepted, but the receipt could not be read: the entry stays in its state; the next pass reads the receipt first.
+      // O5: a lost session here pauses the entry (the accepted step was counted rightly, and the receipt read counted nothing).
+      if (await handleAuth(scope, entry, outcome.failure, false)) return 'stop';
       await repo.updateEntry(scope, entry.id, { patch: { ...failurePatch(outcome.failure), nextAttemptAt: deps.now() + backoffMs(entry.attemptsTotal, outcome.failure.retryAfterMs) }, now: deps.now() });
       await sync(entry.id);
       return 'stop';
     }
     const failure = outcome.failure;
     const current = (await reload(scope, entry.id)) ?? entry;
+    // O5: a lost or refused session is not a failure of the entry. `beginSend` counted this send before it went out, so it is given back.
+    if (await handleAuth(scope, current, failure, true)) return 'stop';
     if (failure.class === 'definite') {
       await toNeedsAttention(scope, current, failurePatch(failure));
       return 'stop';
@@ -392,9 +500,8 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
       }
       if (dueAt(entry, manual && guard === 0) > deps.now()) return;
       if (deps.accessToken() === null) {
-        // No call without a token. The pause and resume rules belong to slice O5; here the entry only records why it waited.
-        await repo.updateEntry(scope, id, { patch: { ...failurePatch({ class: 'notSent', code: 'no_session' }), nextAttemptAt: deps.now() + backoffMs(entry.attemptsTotal) }, now: deps.now() });
-        await sync(id);
+        // No call without a token (O5): the entry pauses for sign-in. Nothing was sent, so nothing is given back.
+        await pauseForLoss(scope, entry, { kind: 'signin', reason: 'expired' }, { class: 'notSent', code: 'no_session' }, false);
         return;
       }
       const ambiguous = IN_FLIGHT.includes(entry.state) || store.operationsOf(id).some(o => o.status === 'sending');
@@ -427,11 +534,23 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
       if (loaded.status !== 'ok') return;
       loadedFor = key;
     }
-    const list = await repo.listEntries(scope);
-    if (list.status !== 'ok') return;
-    for (const entry of list.value.outOfScope) await pauseScope(entry);
+    lossInPass = null;
+    const first = await repo.listEntries(scope);
+    if (first.status !== 'ok') return;
+    for (const entry of first.value.outOfScope) await pauseScope(entry);
+    // O5: only a sign-in (`trigger('session')`) with a usable token resumes paused entries, and only this owner's in this scope
+    // (`listEntries(scope)` never returns another owner's). A device that was revoked is therefore asked once per sign-in, not in a loop.
+    let list = first;
+    if (resumeRequested && deps.accessToken() !== null) {
+      resumeRequested = false;
+      await resumePaused(scope, first.value.entries);
+      const again = await repo.listEntries(scope);
+      if (again.status !== 'ok') return;
+      list = again;
+    }
     for (const entry of list.value.entries) {
       if (entry.state === 'done') await finished(scope, entry.id);
+      else if (lossInPass !== null) await pauseWithoutSending(scope, entry, lossInPass);
       else await processEntry(entry.id, false);
     }
     const after = await repo.listEntries(scope);
@@ -456,7 +575,8 @@ export function createOutboxRunner(deps: OutboxRunnerDeps): OutboxRunner {
     }, Math.max(0, lastDue - deps.now()));
   }
 
-  function trigger(_reason: RunTrigger): Promise<void> {
+  function trigger(reason: RunTrigger): Promise<void> {
+    if (reason === 'session') resumeRequested = true;
     if (!foreground) return Promise.resolve();
     if (running) {
       rerun = true;
