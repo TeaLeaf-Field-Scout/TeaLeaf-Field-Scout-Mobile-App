@@ -370,14 +370,22 @@ describe('persisted backoff and the attempt cap', () => {
 });
 
 describe('who the runner sends for', () => {
-  it('sends nothing without an access token and records a retryable not-sent reason (the pause rules are slice O5)', async () => {
+  // CHANGED DELIBERATELY by O5 (PROPOSED): this test used to expect `queued` with a future `nextAttemptAt` ("the pause rules are slice O5").
+  // Without a token the entry now PAUSES for sign-in, remembers its rest state, waits for no timer, and still counts no attempt.
+  it('sends nothing without an access token and pauses the entry for sign-in (O5), counting no attempt', async () => {
     const { db, server, start } = await world({ token: null });
     await enqueue(db);
     const { runner } = start();
     await runner.trigger('foreground');
     expect(server.log).toEqual([]);
-    expect(await readEntry(db)).toMatchObject({ state: 'queued', lastFailureClass: 'notSent', lastFailureCode: 'no_session', attemptsTotal: 0 });
-    expect(((await readEntry(db)).nextAttemptAt as number) > clock.t).toBe(true);
+    expect(await readEntry(db)).toMatchObject({
+      state: 'paused_signin',
+      pauseReason: 'queued',
+      lastFailureClass: 'notSent',
+      lastFailureCode: 'no_session',
+      attemptsTotal: 0,
+      nextAttemptAt: null,
+    });
   });
 
   it('an entry of the same user in another estate or division goes to paused_scope and nothing is sent', async () => {

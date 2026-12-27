@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { requestOfflineUnlock, requestSignIn } from './authPort';
+import { clearSessionLoss } from './sessionLoss';
 import { clearSession } from './sessionPort';
 import { runSignInGate } from './signInGate';
 import type { SignInRequest, SignInResult } from './authPort';
@@ -48,6 +49,7 @@ export const useAuthStore = create<AuthState>((set, get, api) => {
   api.subscribe((state, previous) => {
     if (previous.signedIn && !state.signedIn) {
       clearSession();
+      clearSessionLoss();
     }
   });
   /**
@@ -99,6 +101,7 @@ export const useAuthStore = create<AuthState>((set, get, api) => {
 
     reset: () => {
       clearSession();
+      clearSessionLoss();
       set({ ...initial });
     },
   };

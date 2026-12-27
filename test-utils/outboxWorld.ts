@@ -194,6 +194,10 @@ export interface ProcessOptions {
   random?: () => number;
   /** Slice O4: what runs once an entry is done (the photo release). */
   afterDone?: Parameters<typeof createOutboxRunner>[0]['afterDone'];
+  /** O5: a token that a test can change between passes (it wins over `token`). */
+  tokenRef?: { value: string | null };
+  /** O5: records what the runner reports (one word each; never a token). */
+  loss?: { reports: string[]; clears: number };
 }
 
 export interface World {
@@ -247,10 +251,20 @@ export function startProcess(options: ProcessOptions): World {
     store,
     service,
     getSession: () => ({ subject: scope.owner, estateId: scope.estateId, divisionId: scope.divisionId }),
-    accessToken: () => token,
+    accessToken: () => (options.tokenRef ? options.tokenRef.value : token),
     now: () => clock.t,
     random: options.random ?? (() => 0.5),
     ...(options.afterDone ? { afterDone: options.afterDone } : {}),
+    ...(options.loss
+      ? {
+          reportLoss: (reason: string) => {
+            options.loss?.reports.push(reason);
+          },
+          clearLoss: () => {
+            if (options.loss) options.loss.clears += 1;
+          },
+        }
+      : {}),
     setTimer: (_callback, ms) => {
       timers.push({ ms });
       return timers.length;
