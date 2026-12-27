@@ -37,6 +37,9 @@ const state = {
 function Camera(props) {
   state.cameras.push(props);
   const output = props.outputs && props.outputs[0];
+  const { zoom } = props;
+  const onErrorRef = React.useRef(props.onError);
+  onErrorRef.current = props.onError;
   React.useEffect(() => {
     if (!state.strict || !output) return;
     if (state.configured[state.configured.length - 1] !== output) {
@@ -45,12 +48,12 @@ function Camera(props) {
     }
   }, [output]);
   React.useEffect(() => {
-    if (!state.strict || !output || props.zoom == null) return;
+    if (!state.strict || !output || zoom == null) return;
     if (state.opened !== output) {
       state.zoomErrors += 1;
-      props.onError(new Error('Camera is not active'));
+      onErrorRef.current(new Error('Camera is not active'));
     }
-  }, [output, props.zoom]);
+  }, [output, zoom]);
   return React.createElement(View, { testID: 'vision-camera' });
 }
 
